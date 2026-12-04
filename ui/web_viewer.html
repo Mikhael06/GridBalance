@@ -1,0 +1,2426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EOR IMSA Distribution — Elbows Out Racing</title>
+  <link rel="icon" type="image/png" href="data:image/png;base64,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" />
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --bg-card: #141c2c;
+      --bg-input: #0e1420;
+      --border: #233046;
+      --border-strong: #324461;
+      --text: #e6edf7;
+      --text-muted: #93a4be;
+      --text-dim: #647692;
+      --pro: #ef4444;
+      --pro-soft: rgba(239, 68, 68, 0.16);
+      --pro-border: rgba(239, 68, 68, 0.45);
+      --gtd: #10b981;
+      --gtd-soft: rgba(16, 185, 129, 0.15);
+      --gtd-border: rgba(16, 185, 129, 0.42);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --amber-border: rgba(245, 158, 11, 0.45);
+      --quali: #38bdf8;
+      --finish: #6366f1;
+      --racecraft: #a78bfa;
+      --irating: #2dd4bf;
+      --primary: #3b82f6;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "Cascadia Code", "Consolas", "JetBrains Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .hidden { display: none !important; }
+
+    .page-shell {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    body.embed-mode .page-shell {
+      max-width: 100%;
+      padding: 10px 12px 20px;
+    }
+
+    /* Header */
+    .viewer-header {
+      background: linear-gradient(180deg, #131b2b 0%, #0f1623 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo { height: 36px; width: auto; display: block; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45)); }
+    .brand-mark {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+    .plate-pro { background: var(--pro); color: #fff; padding: 1px 6px; border-radius: 3px; text-align: center; }
+    .plate-gtd { background: var(--gtd); color: #041b12; padding: 1px 6px; border-radius: 3px; text-align: center; }
+    .brand-text h1 { font-size: 16px; font-weight: 700; color: #f8fafc; }
+    .brand-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: #2563eb; }
+    .btn-ghost { background: transparent; color: var(--text-muted); border-color: var(--border); }
+    .btn-ghost:hover { color: var(--text); background: #1a2335; border-color: var(--border-strong); }
+    .btn-secondary { background: #1c273d; color: var(--text); border-color: var(--border-strong); }
+    .btn-secondary:hover { background: #24334f; }
+    .btn-amber { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: var(--amber-border); }
+    .btn-amber:hover { background: rgba(245, 158, 11, 0.28); color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-xs { padding: 4px 8px; font-size: 11px; }
+
+    .scope-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .scope-bar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .scope-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+    .select-input, .text-input {
+      background: var(--bg-input);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 9px;
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+    }
+    .select-input:focus, .text-input:focus { border-color: var(--primary); }
+    .scope-select { min-width: 260px; font-weight: 600; }
+    .field-label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--text-muted); }
+    .pr-controls-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; align-items: end; }
+    .class-tabs { display: inline-flex; align-items: center; gap: 3px; padding: 3px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 7px; }
+    .class-tab-btn { border: none; background: transparent; color: var(--text-muted); font-family: inherit; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 5px; cursor: pointer; }
+    .class-tab-btn.active { background: #1f2e47; color: #f8fafc; box-shadow: inset 0 0 0 1px var(--border-strong); }
+    .class-tab-btn.cls-gt3.active { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+    .class-tab-btn.cls-lmp2.active { background: rgba(37, 99, 235, 0.26); color: #93c5fd; }
+    .class-tab-btn.cls-gtp.active { background: rgba(249, 115, 22, 0.24); color: #fdba74; }
+    .rack-mode .gt3-only { display: none !important; }
+    .rack-mode .kpi-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .readonly-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 99px;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #93c5fd;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .view-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+    }
+    .view-tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .view-tab-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+    }
+    .season-select { min-width: 170px; font-weight: 700; }
+    .hist-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
+    .hist-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: #101725;
+      border: 1px solid var(--border-strong);
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+    .hist-pill:hover { border-color: #f87171; }
+    .hist-swatch { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .trend-up { color: #34d399; font-weight: 700; }
+    .trend-down { color: #f87171; font-weight: 700; }
+    .trend-flat { color: var(--text-muted); }
+    .career-chart-wrap { position: relative; width: 100%; height: 175px; margin-bottom: 10px; }
+    .hist-check { width: 15px; height: 15px; cursor: pointer; accent-color: #3b82f6; }
+    @media (max-width: 820px) { .pr-controls-grid { grid-template-columns: 1fr 1fr; } }
+    .pr-preview-wrap {
+      background: #060911;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      max-height: 58vh;
+      overflow: auto;
+      display: flex;
+      justify-content: center;
+    }
+    .pr-canvas { max-width: 100%; height: auto !important; border-radius: 6px; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.6); }
+    .modal-footer { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .modal-card.modal-xl { width: 1020px; }
+
+    .weight-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .wpill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: #101725;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    /* KPI Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 960px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 540px) { .kpi-strip { grid-template-columns: 1fr; } }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+    .kpi-amber { border-top-color: var(--amber); }
+    .kpi-pro { border-top-color: var(--pro); }
+    .kpi-gtd { border-top-color: var(--gtd); }
+    .kpi-neutral { border-top-color: #475569; }
+    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 4px; }
+    .kpi-value { font-family: var(--font-mono); font-size: 22px; font-weight: 700; color: #f8fafc; }
+    .kpi-pro .kpi-value { color: #f87171; }
+    .kpi-gtd .kpi-value { color: #34d399; }
+    .kpi-amber .kpi-value { color: #fbbf24; }
+    .kpi-sub { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+    /* Panels & Charts */
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .panel-header h2 {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #cbd5e1;
+    }
+    .panel-hint { font-size: 11.5px; color: var(--text-dim); }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 2.35fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 960px) { .charts-grid { grid-template-columns: 1fr; } }
+
+    .chart-legend { display: flex; align-items: center; gap: 12px; font-size: 11.5px; color: var(--text-muted); }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+    .dot-pro { background: var(--pro); }
+    .dot-gtd { background: var(--gtd); }
+    .dot-amber { background: var(--amber); }
+
+    .chart-canvas-wrap { position: relative; width: 100%; height: 235px; }
+    .chart-svg { width: 100%; height: 100%; display: block; }
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(11, 16, 27, 0.96);
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+      color: var(--text);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+      z-index: 25;
+      min-width: 195px;
+    }
+
+    .formula-bar {
+      margin-top: 8px;
+      padding: 7px 11px;
+      background: #0d1320;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--amber);
+      border-radius: 5px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Table Controls & Data Table */
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .roster-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .search-input {
+      background: var(--bg-input);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 12.5px;
+      width: 220px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+    .filter-chips { display: flex; gap: 5px; flex-wrap: wrap; }
+    .chip {
+      padding: 4px 10px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip:hover { color: var(--text); border-color: var(--border-strong); }
+    .chip.active { background: #263653; color: #fff; border-color: #4b6593; }
+    .chip-pro.active { background: var(--pro-soft); color: #fca5a5; border-color: var(--pro-border); }
+    .chip-gtd.active { background: var(--gtd-soft); color: #6ee7b7; border-color: var(--gtd-border); }
+    .chip-amber.active { background: var(--amber-soft); color: #fcd34d; border-color: var(--amber-border); }
+
+    .table-wrap { width: 100%; overflow-x: auto; }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .data-table th {
+      background: #101725;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-strong);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .data-table th:hover { color: #f8fafc; }
+    .data-table th.num, .data-table td.num { text-align: right; font-family: var(--font-mono); }
+    .data-table td { padding: 8px 10px; border-bottom: 1px solid #1b2538; vertical-align: middle; }
+    .data-table tbody tr:hover { background: #192438; }
+    .data-table tbody tr.row-bubble { background: rgba(245, 158, 11, 0.06); }
+    .data-table tbody tr.row-bubble:hover { background: rgba(245, 158, 11, 0.12); }
+
+    .driver-cell-name { font-weight: 600; color: #f8fafc; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .driver-cell-sub { font-size: 11px; color: var(--text-dim); margin-top: 1px; }
+
+    .class-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .class-pro { background: var(--pro-soft); color: #fca5a5; border: 1px solid var(--pro-border); }
+    .class-gtd { background: var(--gtd-soft); color: #6ee7b7; border: 1px solid var(--gtd-border); }
+    .class-unassigned { background: rgba(148, 163, 184, 0.12); color: var(--text-muted); border: 1px solid var(--border); }
+
+    .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700; font-family: var(--font-mono); }
+    .badge-up { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .badge-down { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .badge-lock { background: rgba(99, 102, 241, 0.22); color: #c7d2fe; }
+    .badge-prov { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+
+    .score-cell { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+    .score-main { font-size: 13.5px; font-weight: 700; color: #f8fafc; }
+    .score-sub { font-size: 10.5px; color: var(--text-dim); }
+    .mini-bar { width: 64px; height: 4px; border-radius: 99px; background: #1f2b40; overflow: hidden; }
+    .mini-bar > span { display: block; height: 100%; border-radius: 99px; }
+
+    .delta-pos { color: #f87171; }
+    .delta-neg { color: #34d399; }
+    .delta-bubble { color: #fbbf24; font-weight: 700; }
+
+    /* Empty / Upload Dropzone */
+    .upload-empty {
+      border: 2px dashed var(--border-strong);
+      background: #101725;
+      border-radius: var(--radius);
+      padding: 46px 24px;
+      text-align: center;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .upload-empty.drag-over { border-color: var(--primary); background: #142038; }
+    .upload-empty h3 { font-size: 16px; color: #f8fafc; margin-bottom: 8px; }
+    .upload-empty p { color: var(--text-muted); max-width: 520px; margin: 0 auto 16px; }
+
+    /* Read-only Driver Modal */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 14, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 20px;
+    }
+    .modal-card {
+      width: 860px;
+      max-width: 96vw;
+      max-height: 90vh;
+      background: #131b2b;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .modal-body { padding: 16px 18px; overflow-y: auto; flex: 1; }
+    .icon-btn {
+      width: 28px; height: 28px; border-radius: 6px;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--text-muted); cursor: pointer; font-size: 13px;
+    }
+    .icon-btn:hover { background: #1d283d; color: var(--text); }
+    .driver-kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 14px; }
+    @media (max-width: 720px) { .driver-kpis { grid-template-columns: repeat(3, 1fr); } }
+    .driver-kpi { background: #0e1522; border: 1px solid var(--border); border-radius: 7px; padding: 9px 10px; }
+    .driver-kpi span { display: block; font-size: 10.5px; color: var(--text-dim); text-transform: uppercase; }
+    .driver-kpi strong { font-family: var(--font-mono); font-size: 16px; color: #f8fafc; }
+    .row-dropped { opacity: 0.55; }
+
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 15, 23, 0.88);
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .drop-overlay-card {
+      border: 2px dashed var(--primary);
+      background: #131d31;
+      padding: 36px 50px;
+      border-radius: 14px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="dropOverlay" class="drop-overlay hidden">
+    <div class="drop-overlay-card">
+      <div style="font-size:34px;color:var(--primary);margin-bottom:8px;">⬇</div>
+      <h2>Drop Exported Snapshot JSON</h2>
+      <p style="color:var(--text-muted);">Loads exported EOR IMSA Distribution JSON snapshots instantly</p>
+    </div>
+  </div>
+
+  <div class="page-shell">
+    <header class="viewer-header">
+      <div class="brand">
+        <img src="data:image/png;base64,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" alt="Elbows Out Racing" class="brand-logo" />
+        <div class="brand-text">
+          <h1 id="viewerTitle">EOR IMSA Distribution</h1>
+          <div class="brand-sub">
+            <span id="viewerSeasonMeta">iRacing League Benchmark Tool</span>
+            <span id="viewerUpdated"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="weight-pills" id="viewerWeights"></div>
+        <span id="readonlyPill" class="readonly-pill hidden" title="View-only multi-season league standings">View-Only</span>
+        <input type="file" id="jsonFileInput" accept=".json,application/json" class="hidden" />
+        <button id="btnUploadJson" class="btn btn-primary">Upload Snapshot JSON</button>
+      </div>
+    </header>
+
+    <!-- Empty state shown only when no embedded/remote JSON is loaded -->
+    <section id="emptyUploadPanel" class="upload-empty hidden">
+      <div style="font-size:36px;margin-bottom:8px;">🏁</div>
+      <h3>Load an EOR IMSA Distribution Snapshot</h3>
+      <p>Upload a JSON file exported from the EOR IMSA Distribution desktop app (<strong>Export ▾ → Export Web Snapshot (.json)</strong>), drag &amp; drop it here, or host it as <code>data.json</code> alongside this page.</p>
+      <button id="btnEmptyUpload" class="btn btn-primary">Choose Snapshot JSON File</button>
+    </section>
+
+    <div id="dashboardContent" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <!-- Scope Selector & Power Ranking Bar -->
+      <section class="scope-bar">
+        <div class="scope-bar-left">
+          <div class="view-tabs hidden" id="webViewSwitch">
+            <button class="view-tab-btn active" data-view="season">Season View</button>
+            <button class="view-tab-btn" data-view="trends">Historical Trends</button>
+          </div>
+          <div id="webSeasonWrap" class="hidden" style="display:inline-flex;align-items:center;gap:7px;">
+            <span class="scope-label">Season</span>
+            <select id="webSeasonSelect" class="select-input season-select"></select>
+          </div>
+          <div class="class-tabs hidden" id="webClassTabs"></div>
+          <div id="webScopeGroup" style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="scope-label" id="scopeBarLabel">Race Scope</span>
+            <select id="webScopeSelect" class="select-input scope-select">
+              <option value="all">Full Season (All Included Rounds)</option>
+            </select>
+            <span class="panel-hint" id="webScopeMeta"></span>
+          </div>
+        </div>
+        <div>
+          <button id="btnWebPowerRanking" class="btn btn-amber btn-sm">🏆 Power Ranking PNG</button>
+        </div>
+      </section>
+
+      <div id="seasonViewPanel" style="display:flex;flex-direction:column;gap:14px;">
+
+      <!-- KPI Strip -->
+      <section class="kpi-strip">
+        <div class="kpi-card kpi-amber" id="webKpi1">
+          <div class="kpi-label" id="kpiCutoffLabel">Benchmark Score</div>
+          <div class="kpi-value" id="kpiCutoff">--</div>
+          <div class="kpi-sub" id="kpiCutoffSub">Mean -- · σ --</div>
+        </div>
+        <div class="kpi-card kpi-pro" id="webKpi2">
+          <div class="kpi-label" id="kpiProLabel">GTD Pro</div>
+          <div class="kpi-value" id="kpiProCount">0</div>
+          <div class="kpi-sub" id="kpiProPct">0% of field</div>
+        </div>
+        <div class="kpi-card kpi-gtd" id="webKpi3">
+          <div class="kpi-label" id="kpiGtdLabel">GTD</div>
+          <div class="kpi-value" id="kpiGtdCount">0</div>
+          <div class="kpi-sub" id="kpiGtdPct">0% of field</div>
+        </div>
+        <div class="kpi-card kpi-neutral" id="webKpi4">
+          <div class="kpi-label" id="kpiBubbleLabel">On the Bubble</div>
+          <div class="kpi-value" id="kpiBubbleCount">0</div>
+          <div class="kpi-sub" id="kpiBubbleSub">Within ±2.5 pts</div>
+        </div>
+        <div class="kpi-card kpi-neutral gt3-only" id="webKpi5">
+          <div class="kpi-label" id="kpiFifthLabel">Season Movement</div>
+          <div class="kpi-value" id="kpiFifthValue">0 / 0</div>
+          <div class="kpi-sub" id="kpiFifthSub">No prior season</div>
+        </div>
+      </section>
+
+      <!-- Charts -->
+      <section class="charts-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 id="webDistTitle">Driver Score Distribution &amp; Benchmark Score</h2>
+              <span class="panel-hint">Hover over any driver node for score breakdown · Click to inspect history</span>
+            </div>
+            <div class="chart-legend gt3-only">
+              <span><i class="dot dot-gtd"></i> GTD</span>
+              <span><i class="dot dot-pro"></i> GTD Pro</span>
+              <span><i class="dot dot-amber"></i> Bubble Zone</span>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap" id="distChartWrap">
+            <svg id="distChartSvg" class="chart-svg"></svg>
+            <div id="chartTooltip" class="chart-tooltip hidden"></div>
+          </div>
+          <div class="formula-bar gt3-only" id="goalpostExplanation"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 id="webTrendTitle">Benchmark Trend</h2>
+              <span class="panel-hint" id="webTrendSub">Benchmark vs. Field Mean</span>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap" id="trendChartWrap">
+            <svg id="trendChartSvg" class="chart-svg"></svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- Driver Placement Table -->
+      <section class="panel">
+        <div class="controls-bar">
+          <div>
+            <h2 id="webTableTitle" style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#cbd5e1;">Driver Placement</h2>
+            <span class="panel-hint" id="tableSummaryHint">Click column headers to sort · Click any row to view race-by-race history</span>
+          </div>
+          <div class="roster-controls">
+            <input type="search" id="driverSearch" placeholder="Search driver or car…" class="search-input" />
+            <div class="filter-chips gt3-only" id="filterChips">
+              <button class="chip active" data-filter="all">All</button>
+              <button class="chip chip-pro" data-filter="pro">GTD Pro</button>
+              <button class="chip chip-gtd" data-filter="gtd">GTD</button>
+              <button class="chip chip-amber" data-filter="bubble">Bubble</button>
+              <button class="chip" data-filter="moved" id="chipMoved">Moved</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table" id="placementTable">
+            <thead id="placementThead"></thead>
+            <tbody id="placementTbody"></tbody>
+          </table>
+        </div>
+      </section>
+      </div>
+
+      <!-- Multi-Season Historical Trends Panel -->
+      <div id="historicalTrendsPanel" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+        <section class="charts-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 id="histDriverChartTitle">Driver Score Progression Across Seasons</h2>
+                <span class="panel-hint">Check up to 6 drivers in the table below to compare their multi-season trends</span>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button id="btnHistTop5" class="btn btn-ghost btn-xs">Top 5 Latest</button>
+                <button id="btnHistClear" class="btn btn-ghost btn-xs">Clear</button>
+              </div>
+            </div>
+            <div class="chart-canvas-wrap" id="histDriverChartWrap" style="height:260px;">
+              <svg id="histDriverChartSvg" class="chart-svg"></svg>
+              <div id="histTooltip" class="chart-tooltip hidden"></div>
+            </div>
+            <div class="hist-legend" id="histDriverLegend"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 id="histBenchTitle">Multi-Season League Trend</h2>
+                <span class="panel-hint" id="histBenchSub">Benchmark Score &amp; Field Mean by Season</span>
+              </div>
+            </div>
+            <div class="chart-canvas-wrap" id="histBenchChartWrap" style="height:260px;">
+              <svg id="histBenchChartSvg" class="chart-svg"></svg>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="controls-bar">
+            <div>
+              <h2 id="histMatrixTitle" style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#cbd5e1;">Multi-Season Driver History</h2>
+              <span class="panel-hint">Click any driver name to inspect their full career chart &amp; race-by-race history · Check boxes to compare on chart</span>
+            </div>
+            <div class="roster-controls">
+              <input type="search" id="histDriverSearch" placeholder="Search driver…" class="search-input" />
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="histMatrixTable">
+              <thead id="histMatrixThead"></thead>
+              <tbody id="histMatrixTbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Read-Only Driver Detail Modal -->
+  <div id="driverModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <h2 id="drvName" style="font-size:15px;">Driver</h2>
+            <span id="drvClassBadge" class="class-badge">GTD Pro</span>
+            <span id="drvMoveBadge" class="badge hidden"></span>
+          </div>
+          <span class="panel-hint" id="drvMeta"></span>
+        </div>
+        <button class="icon-btn" id="btnCloseDriverModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="driver-kpis" id="drvKpis"></div>
+        <div id="drvMovementNote" class="formula-bar hidden" style="margin:0 0 12px;"></div>
+        <div id="drvCareerSection" class="hidden" style="margin-bottom:16px;">
+          <h3 style="font-size:12px;text-transform:uppercase;letter-spacing:0.05em;color:#cbd5e1;margin-bottom:8px;">Historical Trend Across Seasons</h3>
+          <div class="career-chart-wrap" id="drvCareerChartWrap">
+            <svg id="drvCareerChartSvg" class="chart-svg"></svg>
+          </div>
+          <div class="table-wrap" style="margin-bottom:8px;">
+            <table class="data-table">
+              <thead id="drvCareerThead"></thead>
+              <tbody id="drvCareerTbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <h3 id="drvSessionHistTitle" style="font-size:12px;text-transform:uppercase;letter-spacing:0.05em;color:#cbd5e1;margin-bottom:8px;">Session History</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead id="drvHistThead"></thead>
+            <tbody id="drvHistTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Power Ranking PNG Studio Modal -->
+  <div id="prModal" class="modal hidden">
+    <div class="modal-card modal-xl">
+      <div class="modal-header">
+        <div>
+          <h2 style="font-size:15px;">Power Ranking Graphic Studio (PNG)</h2>
+          <span class="panel-hint">Pure on-track weights (iRating excluded) · Displays Current Class standings only (2x HiDPI PNG)</span>
+        </div>
+        <button class="icon-btn" id="btnClosePrModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="pr-controls-grid">
+          <label class="field-label">
+            <span>Ranking Scope</span>
+            <select id="webPrScopeSelect" class="select-input"></select>
+          </label>
+          <label class="field-label">
+            <span>Graphic Style</span>
+            <select id="webPrThemeSelect" class="select-input">
+              <option value="eor_imsa">Elbows Out IMSA (Official)</option>
+              <option value="dark">Dark Telemetry</option>
+            </select>
+          </label>
+          <label class="field-label" id="webPrLayoutWrap">
+            <span>Graphic Layout</span>
+            <select id="webPrLayoutSelect" class="select-input">
+              <option value="split">Split by Current Class (GTD Pro / GTD)</option>
+              <option value="ladder">Ranked Ladder (Overall)</option>
+            </select>
+          </label>
+          <label class="field-label" id="webPrColorWrap">
+            <span>Row Colors</span>
+            <select id="webPrColorSelect" class="select-input">
+              <option value="manufacturer">Manufacturer Colors</option>
+              <option value="class">Class Colors</option>
+            </select>
+          </label>
+          <label class="field-label">
+            <span>Banner Title Override (optional)</span>
+            <input type="text" id="webPrTitleInput" class="text-input" placeholder="Auto (e.g. GT3 POWER RANKINGS — ROUND 3)" />
+          </label>
+          <label class="field-label" style="justify-content:flex-end;">
+            <span style="display:flex;align-items:center;gap:7px;cursor:pointer;padding:6px 0;color:var(--text);">
+              <input type="checkbox" id="webPrShowSub" checked style="width:15px;height:15px;cursor:pointer;" />
+              Show Sub-Scores
+            </span>
+          </label>
+        </div>
+        <div class="pr-preview-wrap">
+          <canvas id="webPrCanvas" class="pr-canvas"></canvas>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="btnCancelPrModal">Close</button>
+        <button class="btn btn-secondary" id="btnWebCopyPr">Copy Image</button>
+        <button class="btn btn-primary" id="btnWebDownloadPr">Download PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <script id="embeddedSnapshot" type="application/json">__EMBEDDED_SNAPSHOT_JSON__</script>
+  <script id="powerRankingEngine">__POWER_RANKING_JS__</script>
+  <script>
+    const viewerState = {
+      snapshot: null,
+      activeSeason: null,
+      activeClass: "GT3",
+      activeView: "season", // "season" | "trends"
+      scope: "all",
+      filter: "all",
+      search: "",
+      sortField: "rank",
+      sortAsc: true,
+      histSearch: "",
+      histSortField: "latest_score",
+      histSortAsc: false,
+      histSelectedKeys: [],
+    };
+
+    const HIST_PALETTE = ["#38bdf8", "#f97316", "#34d399", "#f43f5e", "#a78bfa", "#fbbf24"];
+
+    function isWebGt3() {
+      return viewerState.activeClass === "GT3";
+    }
+
+    function webClassAccent() {
+      if (viewerState.activeClass === "LMP2") return "#3b82f6";
+      if (viewerState.activeClass === "GTP") return "#f97316";
+      return "#10b981";
+    }
+
+    const $ = (id) => document.getElementById(id);
+
+    function escapeHtml(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatLapTime(sec) {
+      if (sec === null || sec === undefined || Number.isNaN(Number(sec)) || Number(sec) <= 0) return "--";
+      const s = Number(sec);
+      const mins = Math.floor(s / 60);
+      const rem = s - mins * 60;
+      return mins > 0 ? `${mins}:${rem.toFixed(3).padStart(6, "0")}` : `${rem.toFixed(3)}s`;
+    }
+
+    function normalizeSnapshot(raw) {
+      if (!raw || typeof raw !== "object") throw new Error("Invalid JSON file.");
+      const baseClass = String(raw.series_class || "GT3").toUpperCase();
+      let base = null;
+      if (raw.evaluation && raw.evaluation.drivers) {
+        base = {
+          season_name: raw.season_name || "EOR League",
+          mode: raw.mode || (raw.evaluation.effective_weights && raw.evaluation.effective_weights.pace_pct !== undefined ? "preseason" : "season"),
+          series_class: baseClass,
+          exported_at: raw.exported_at || "",
+          evaluation: raw.evaluation,
+          session_evaluations: raw.session_evaluations || {},
+          classes: raw.classes || null,
+          seasons: raw.seasons || null,
+          seasons_order: Array.isArray(raw.seasons_order) ? raw.seasons_order : null,
+        };
+      } else if (raw.drivers && raw.goalpost) {
+        const isPre = raw.effective_weights && raw.effective_weights.pace_pct !== undefined;
+        base = {
+          season_name: raw.season_name || "EOR League",
+          mode: raw.mode || (isPre ? "preseason" : "season"),
+          series_class: baseClass,
+          exported_at: raw.exported_at || "",
+          evaluation: raw,
+          session_evaluations: raw.session_evaluations || {},
+          classes: raw.classes || null,
+          seasons: raw.seasons || null,
+          seasons_order: Array.isArray(raw.seasons_order) ? raw.seasons_order : null,
+        };
+      } else {
+        throw new Error("JSON does not look like an EOR IMSA Distribution snapshot.");
+      }
+
+      // Normalize multi-season container so both single-season and multi-season snapshots share one path
+      if (!base.seasons || !Object.keys(base.seasons).length) {
+        const singleClasses = base.classes && Object.keys(base.classes).length
+          ? base.classes
+          : {
+              [baseClass]: {
+                series_class: baseClass,
+                evaluation: base.evaluation,
+                session_evaluations: base.session_evaluations || {},
+              },
+            };
+        base.seasons = {
+          [base.season_name]: {
+            season_name: base.season_name,
+            classes: singleClasses,
+          },
+        };
+        base.seasons_order = [base.season_name];
+      } else if (!base.seasons_order || !base.seasons_order.length) {
+        base.seasons_order = Object.keys(base.seasons);
+      }
+      return base;
+    }
+
+    function getSeasonNames() {
+      const snap = viewerState.snapshot;
+      if (!snap || !snap.seasons) return [];
+      return (snap.seasons_order || Object.keys(snap.seasons)).filter((n) => snap.seasons[n]);
+    }
+
+    function getActiveSeasonName() {
+      const names = getSeasonNames();
+      if (viewerState.activeSeason && viewerState.snapshot && viewerState.snapshot.seasons[viewerState.activeSeason]) {
+        return viewerState.activeSeason;
+      }
+      return names[names.length - 1] || (viewerState.snapshot ? viewerState.snapshot.season_name : "");
+    }
+
+    function getActiveSeasonObj() {
+      const snap = viewerState.snapshot;
+      if (!snap) return null;
+      const sname = getActiveSeasonName();
+      return (snap.seasons && snap.seasons[sname]) || null;
+    }
+
+    function getAvailableClassesForSeason(seasonObj) {
+      if (!seasonObj || !seasonObj.classes) return [];
+      return ["GT3", "LMP2", "GTP"].filter((c) => seasonObj.classes[c]);
+    }
+
+    function getAvailableClassesAcrossAllSeasons() {
+      const snap = viewerState.snapshot;
+      if (!snap || !snap.seasons) return [];
+      const found = new Set();
+      for (const sname of getSeasonNames()) {
+        const sobj = snap.seasons[sname];
+        if (sobj && sobj.classes) {
+          Object.keys(sobj.classes).forEach((c) => found.add(c));
+        }
+      }
+      return ["GT3", "LMP2", "GTP"].filter((c) => found.has(c));
+    }
+
+    function getActiveClassBundle() {
+      const snap = viewerState.snapshot;
+      if (!snap) return null;
+      const sobj = getActiveSeasonObj();
+      if (sobj && sobj.classes) {
+        if (sobj.classes[viewerState.activeClass]) return sobj.classes[viewerState.activeClass];
+        const firstCls = getAvailableClassesForSeason(sobj)[0];
+        if (firstCls) return sobj.classes[firstCls];
+      }
+      if (snap.classes && snap.classes[viewerState.activeClass]) {
+        return snap.classes[viewerState.activeClass];
+      }
+      return {
+        series_class: snap.series_class || "GT3",
+        evaluation: snap.evaluation,
+        session_evaluations: snap.session_evaluations || {},
+      };
+    }
+
+    function getActiveEval() {
+      const bundle = getActiveClassBundle();
+      if (!bundle) return null;
+      if (viewerState.scope !== "all" && bundle.session_evaluations && bundle.session_evaluations[viewerState.scope]) {
+        return bundle.session_evaluations[viewerState.scope];
+      }
+      return bundle.evaluation;
+    }
+
+    function getOrderedSessions() {
+      const bundle = getActiveClassBundle();
+      if (!bundle || !bundle.session_evaluations) return [];
+      return Object.entries(bundle.session_evaluations)
+        .map(([id, ev]) => ({ id, meta: ev.session_meta || {}, ev }))
+        .sort((a, b) => (a.meta.round_number || 0) - (b.meta.round_number || 0));
+    }
+
+    function renderSeasonControls() {
+      const snap = viewerState.snapshot;
+      const names = getSeasonNames();
+      const multi = names.length > 1 && snap.mode !== "preseason";
+      $("webViewSwitch").classList.toggle("hidden", !multi);
+      $("webSeasonWrap").classList.toggle("hidden", !multi || viewerState.activeView === "trends");
+      $("webScopeGroup").classList.toggle("hidden", viewerState.activeView === "trends");
+      $("btnWebPowerRanking").classList.toggle("hidden", viewerState.activeView === "trends");
+
+      if (multi) {
+        const sel = $("webSeasonSelect");
+        sel.innerHTML = names
+          .map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`)
+          .join("");
+        sel.value = getActiveSeasonName();
+      }
+      document.querySelectorAll("#webViewSwitch .view-tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.view === viewerState.activeView);
+      });
+    }
+
+    function renderClassTabs() {
+      const snap = viewerState.snapshot;
+      const box = $("webClassTabs");
+      if (!snap || snap.mode === "preseason") {
+        box.classList.add("hidden");
+        return;
+      }
+      const order = viewerState.activeView === "trends"
+        ? getAvailableClassesAcrossAllSeasons()
+        : getAvailableClassesForSeason(getActiveSeasonObj());
+      if (order.length <= 1) {
+        box.classList.add("hidden");
+        return;
+      }
+      if (!order.includes(viewerState.activeClass)) {
+        viewerState.activeClass = order[0];
+      }
+      box.innerHTML = order
+        .map((c) => `<button class="class-tab-btn cls-${c.toLowerCase()} ${c === viewerState.activeClass ? "active" : ""}" data-cls="${c}">${c}</button>`)
+        .join("");
+      box.classList.remove("hidden");
+      box.querySelectorAll(".class-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          viewerState.activeClass = btn.dataset.cls;
+          viewerState.scope = "all";
+          viewerState.filter = "all";
+          viewerState.histSelectedKeys = [];
+          renderClassTabs();
+          renderScopeSelect();
+          renderAll();
+        });
+      });
+    }
+
+    function sessionTrackLabel(meta) {
+      if (!meta) return "Session";
+      return (meta.track_name || "").trim() || (meta.event_name || "").trim() || `Round ${meta.round_number || ""}`.trim();
+    }
+
+    function renderScopeSelect() {
+      const snap = viewerState.snapshot;
+      if (!snap) return;
+      const bundle = getActiveClassBundle();
+      const isPre = snap.mode === "preseason";
+      $("scopeBarLabel").textContent = isPre ? "Test Scope" : "Race Scope";
+      const list = getOrderedSessions();
+      const sel = $("webScopeSelect");
+      sel.innerHTML = [
+        `<option value="all">${isPre ? "All Pre-Season Testing Sessions" : "Full Season (All Included Rounds)"}</option>`,
+        ...list.map(
+          (item) =>
+            `<option value="${item.id}">${isPre ? "Test" : "Round"} ${item.meta.round_number} — ${escapeHtml(sessionTrackLabel(item.meta))}</option>`
+        ),
+      ].join("");
+      sel.value = viewerState.scope;
+
+      if (viewerState.scope === "all") {
+        $("webScopeMeta").textContent = list.length ? `${list.length} session(s) available` : "";
+      } else {
+        const cur = bundle.session_evaluations[viewerState.scope];
+        const m = cur && cur.session_meta;
+        $("webScopeMeta").textContent = m
+          ? [m.event_date, "Single-Event Power Ranking"].filter(Boolean).join(" · ")
+          : "";
+      }
+    }
+
+    function loadSnapshotObject(raw, isEmbeddedReadOnly = false) {
+      const snap = normalizeSnapshot(raw);
+      viewerState.snapshot = snap;
+      const names = getSeasonNames();
+      viewerState.activeSeason = names.includes(snap.season_name) ? snap.season_name : (names[names.length - 1] || snap.season_name);
+      viewerState.activeClass = snap.series_class || "GT3";
+      viewerState.activeView = "season";
+      viewerState.scope = "all";
+      viewerState.filter = "all";
+      viewerState.sortField = "rank";
+      viewerState.sortAsc = true;
+      viewerState.histSelectedKeys = [];
+      $("emptyUploadPanel").classList.add("hidden");
+      $("dashboardContent").classList.remove("hidden");
+      if (isEmbeddedReadOnly) {
+        $("btnUploadJson").classList.add("hidden");
+        $("readonlyPill").classList.remove("hidden");
+      }
+      renderSeasonControls();
+      renderClassTabs();
+      renderScopeSelect();
+      renderAll();
+    }
+
+    function renderAll() {
+      const snap = viewerState.snapshot;
+      if (!snap) return;
+      const activeSeasonName = getActiveSeasonName();
+      const bundle = getActiveClassBundle();
+      const ev = getActiveEval();
+      const isPre = snap.mode === "preseason";
+      const gt3 = isPre || isWebGt3();
+      const cls = viewerState.activeClass;
+      const gp = ev.goalpost;
+      const sum = ev.summary;
+      const ew = ev.effective_weights || {};
+
+      renderSeasonControls();
+      $("dashboardContent").classList.toggle("rack-mode", !gt3);
+      $("seasonViewPanel").classList.toggle("hidden", viewerState.activeView === "trends");
+      $("historicalTrendsPanel").classList.toggle("hidden", viewerState.activeView !== "trends");
+
+      if (viewerState.activeView === "trends") {
+        const sCount = getSeasonNames().length;
+        $("viewerTitle").textContent = `EOR IMSA Distribution — ${cls} Historical Trends`;
+        $("viewerSeasonMeta").textContent = `Elbows Out Racing · ${sCount} Seasons Tracked`;
+        $("viewerUpdated").textContent = snap.exported_at
+          ? `Updated ${snap.exported_at.slice(0, 16).replace("T", " ")} UTC`
+          : "";
+        $("viewerWeights").innerHTML = "";
+        renderHistoricalTrends();
+        return;
+      }
+
+      $("viewerTitle").textContent = isPre
+        ? `${activeSeasonName} — Pre-Season Testing Ballpark`
+        : gt3
+          ? `${activeSeasonName} — GT3 Driver Placement`
+          : `${activeSeasonName} — ${cls} Rack & Stack`;
+      $("viewerSeasonMeta").textContent = isPre
+        ? "Elbows Out Racing · Pre-Season Pace + iRating"
+        : `Elbows Out Racing · ${bundle.evaluation.summary.sessions_included} Race Round(s)`;
+      $("viewerUpdated").textContent = snap.exported_at
+        ? `Updated ${snap.exported_at.slice(0, 16).replace("T", " ")} UTC`
+        : "";
+
+      if (isPre) {
+        $("viewerWeights").innerHTML = `
+          <span class="wpill">Pace ${(ew.pace_pct ?? 0).toFixed(0)}%</span>
+          <span class="wpill">iRating ${(ew.irating_pct ?? 0).toFixed(0)}%</span>`;
+      } else {
+        $("viewerWeights").innerHTML = `
+          <span class="wpill">Quali ${(ew.qualifying_pct ?? 0).toFixed(0)}%</span>
+          <span class="wpill">Finish ${(ew.finishing_pct ?? 0).toFixed(0)}%</span>
+          <span class="wpill">Racecraft ${(ew.racecraft_pct ?? 0).toFixed(0)}%</span>
+          <span class="wpill">iRating ${(ew.irating_pct ?? 0).toFixed(0)}%</span>`;
+      }
+
+      if (gt3) {
+        $("webKpi2").className = "kpi-card kpi-pro";
+        $("webKpi3").className = "kpi-card kpi-gtd";
+        $("kpiCutoffLabel").textContent = "Benchmark Score";
+        $("kpiCutoff").textContent = sum.total_drivers ? gp.cutoff.toFixed(2) : "--";
+        $("kpiCutoffSub").textContent = sum.total_drivers
+          ? `Mean ${gp.mean.toFixed(1)} · Med ${gp.median.toFixed(1)} · σ ${gp.stdev.toFixed(1)}`
+          : "No drivers scored";
+
+        const evDrivers = ev.drivers || [];
+        const curProCount = evDrivers.filter((d) => d.current_league_class === "GTD Pro").length;
+        const curGtdCount = evDrivers.filter((d) => d.current_league_class === "GTD").length;
+
+        $("kpiProLabel").textContent = isPre ? "Projected GTD Pro" : "GTD Pro";
+        $("kpiProCount").textContent = isPre ? String(sum.pro_count) : `${curProCount}/${sum.pro_count}`;
+        const proPct = sum.total_drivers ? ((sum.pro_count / sum.total_drivers) * 100).toFixed(0) : 0;
+        $("kpiProPct").textContent = isPre
+          ? `${proPct}% of ${sum.total_drivers} drivers`
+          : `Current / Suggested (${proPct}% of ${sum.total_drivers})`;
+
+        $("kpiGtdLabel").textContent = isPre ? "Projected GTD" : "GTD";
+        $("kpiGtdCount").textContent = isPre ? String(sum.gtd_count) : `${curGtdCount}/${sum.gtd_count}`;
+        const gtdPct = sum.total_drivers ? ((sum.gtd_count / sum.total_drivers) * 100).toFixed(0) : 0;
+        $("kpiGtdPct").textContent = isPre
+          ? `${gtdPct}% of ${sum.total_drivers} drivers`
+          : `Current / Suggested (${gtdPct}% of ${sum.total_drivers})`;
+
+        $("kpiBubbleLabel").textContent = "On the Bubble";
+        $("kpiBubbleCount").textContent = String(sum.bubble_count);
+        $("kpiBubbleSub").textContent = `Within ±${Number(ev.config.bubble_margin || 0).toFixed(1)} pts`;
+
+        if (isPre) {
+          $("kpiFifthLabel").textContent = "Testing Sessions";
+          $("kpiFifthValue").textContent = String(sum.sessions_included);
+          $("kpiFifthSub").textContent = "Pace + iRating only";
+          $("chipMoved").classList.add("hidden");
+        } else {
+          $("kpiFifthLabel").textContent = "Season Movement";
+          $("kpiFifthValue").textContent = `▲ ${sum.promoted_count || 0} / ▼ ${sum.relegated_count || 0}`;
+          $("kpiFifthSub").textContent = sum.prev_season_name
+            ? `vs ${sum.prev_season_name}`
+            : "No prior season";
+          $("chipMoved").classList.remove("hidden");
+        }
+        $("webDistTitle").textContent = "Driver Score Distribution & Benchmark Score";
+        $("webTrendTitle").textContent = "Benchmark Trend";
+        $("webTrendSub").textContent = "Benchmark vs. Field Mean";
+        $("webTableTitle").textContent = "Driver Placement";
+      } else {
+        const leader = (ev.drivers || [])[0] || null;
+        $("webKpi2").className = "kpi-card kpi-neutral";
+        $("webKpi3").className = "kpi-card kpi-neutral";
+        $("kpiCutoffLabel").textContent = `${cls} Leader`;
+        $("kpiCutoff").textContent = leader ? leader.final_score.toFixed(2) : "--";
+        $("kpiCutoffSub").textContent = leader ? leader.driver_name : "No drivers";
+
+        $("kpiProLabel").textContent = "Field Average";
+        $("kpiProCount").textContent = sum.total_drivers ? gp.mean.toFixed(1) : "--";
+        $("kpiProPct").textContent = sum.total_drivers ? `Med ${gp.median.toFixed(1)} · σ ${gp.stdev.toFixed(1)}` : "";
+
+        $("kpiGtdLabel").textContent = `${cls} Drivers`;
+        $("kpiGtdCount").textContent = String(sum.total_drivers);
+        $("kpiGtdPct").textContent = "Rack & Stack";
+
+        $("kpiBubbleLabel").textContent = "Race Rounds";
+        $("kpiBubbleCount").textContent = String(sum.sessions_included);
+        $("kpiBubbleSub").textContent = `${cls} included rounds`;
+
+        $("webDistTitle").textContent = `${cls} Score Distribution (Rack & Stack)`;
+        $("webTrendTitle").textContent = `${cls} Field Mean Trend`;
+        $("webTrendSub").textContent = "Average Field Score by Round";
+        $("webTableTitle").textContent = `${cls} Rack & Stack`;
+      }
+
+      $("goalpostExplanation").textContent = gp.explanation || "";
+
+      renderDistributionChart(ev, isPre);
+      renderTrendChart(bundle.evaluation, isPre);
+      renderTable(ev, isPre);
+    }
+
+    function renderDistributionChart(ev, isPre) {
+      const svg = $("distChartSvg");
+      const wrap = $("distChartWrap");
+      const width = Math.max(wrap.clientWidth || 640, 320);
+      const height = Math.max(wrap.clientHeight || 235, 190);
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+      const drivers = ev.drivers || [];
+      if (!drivers.length) {
+        svg.innerHTML = `<text x="${width/2}" y="${height/2}" text-anchor="middle" fill="#647692" font-size="13">No drivers in snapshot</text>`;
+        return;
+      }
+
+      const gp = ev.goalpost;
+      const cutoff = gp.cutoff;
+      const bubble = Number(ev.config.bubble_margin) || 0;
+      const scores = drivers.map((d) => d.final_score);
+      const rawMin = Math.min(...scores, cutoff - bubble);
+      const rawMax = Math.max(...scores, cutoff + bubble);
+      const pad = Math.max((rawMax - rawMin) * 0.12, 4);
+      const xMin = Math.max(50, Math.floor(rawMin - pad));
+      const xMax = Math.min(100, Math.ceil(rawMax + pad));
+      const xSpan = Math.max(xMax - xMin, 5);
+
+      const ml = 38, mr = 24, mt = 32, mb = 30;
+      const plotW = width - ml - mr;
+      const plotH = height - mt - mb;
+      const xOf = (s) => ml + ((s - xMin) / xSpan) * plotW;
+
+      const cutX = xOf(cutoff);
+      const bLeftX = xOf(Math.max(xMin, cutoff - bubble));
+      const bRightX = xOf(Math.min(xMax, cutoff + bubble));
+      const meanX = xOf(gp.mean);
+
+      const sorted = [...drivers].sort((a, b) => a.final_score - b.final_score);
+      const placed = [];
+      const radius = drivers.length > 35 ? 6 : 7.5;
+      const minDist = radius * 2.35;
+      const centerY = mt + plotH * 0.54;
+
+      for (const d of sorted) {
+        const cx = xOf(d.final_score);
+        let bestY = centerY;
+        for (let step = 0; step < 18; step++) {
+          const sign = step % 2 === 0 ? 1 : -1;
+          const tier = Math.ceil(step / 2);
+          const candY = centerY + sign * tier * (radius * 2.15);
+          if (candY < mt + radius + 4 || candY > mt + plotH - radius - 4) continue;
+          if (!placed.some((p) => Math.hypot(p.x - cx, p.y - candY) < minDist)) {
+            bestY = candY;
+            break;
+          }
+        }
+        placed.push({ d, x: cx, y: bestY });
+      }
+
+      let gridHtml = "";
+      for (let i = 0; i <= 6; i++) {
+        const val = xMin + (xSpan * i) / 6;
+        const gx = xOf(val);
+        gridHtml += `
+          <line x1="${gx.toFixed(1)}" y1="${mt}" x2="${gx.toFixed(1)}" y2="${mt + plotH}" stroke="#1f2b40" stroke-dasharray="3 3" />
+          <text x="${gx.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="#647692" font-size="11" font-family="Consolas, monospace">${val.toFixed(0)}</text>`;
+      }
+
+      const gt3 = isPre || isWebGt3();
+      const accent = webClassAccent();
+
+      const nodesHtml = placed.map(({ d, x, y }) => {
+        const isPro = d.assigned_class === "GTD Pro";
+        const fill = gt3 ? (isPro ? "#ef4444" : "#10b981") : accent;
+        const stroke = gt3 && d.on_bubble ? "#fbbf24" : gt3 && d.is_locked ? "#a5b4fc" : "#0b0f17";
+        const sw = gt3 && (d.on_bubble || d.is_locked) ? 2.4 : 1.5;
+        const initials = d.driver_name.split(/\s+/).map((w) => w[0] || "").join("").slice(0, 2).toUpperCase();
+        return `
+          <g class="drv-node" data-key="${escapeHtml(d.driver_key)}" style="cursor:pointer;">
+            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />
+            ${radius >= 7 ? `<text x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700" pointer-events="none">${escapeHtml(initials)}</text>` : ""}
+          </g>`;
+      }).join("");
+
+      svg.innerHTML = `
+        ${
+          gt3
+            ? `<rect x="${ml}" y="${mt}" width="${Math.max(0, cutX - ml).toFixed(1)}" height="${plotH}" fill="rgba(16, 185, 129, 0.07)" />
+               <rect x="${cutX.toFixed(1)}" y="${mt}" width="${Math.max(0, ml + plotW - cutX).toFixed(1)}" height="${plotH}" fill="rgba(239, 68, 68, 0.08)" />
+               ${bubble > 0 ? `<rect x="${bLeftX.toFixed(1)}" y="${mt}" width="${Math.max(0, bRightX - bLeftX).toFixed(1)}" height="${plotH}" fill="rgba(245, 158, 11, 0.13)" />` : ""}
+               <text x="${ml + 8}" y="${mt + 15}" fill="#34d399" font-size="10.5" font-weight="700" opacity="0.85">◀ ${isPre ? "PROJECTED GTD" : "GTD"}</text>
+               <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="#f87171" font-size="10.5" font-weight="700" opacity="0.85">${isPre ? "PROJECTED PRO" : "GTD PRO"} ▶</text>`
+            : `<rect x="${ml}" y="${mt}" width="${plotW}" height="${plotH}" fill="rgba(59,130,246,0.04)" />
+               <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="${accent}" font-size="10.5" font-weight="700">${viewerState.activeClass} RACK &amp; STACK ▶</text>`
+        }
+        ${gridHtml}
+        <line x1="${ml}" y1="${mt + plotH}" x2="${ml + plotW}" y2="${mt + plotH}" stroke="#324461" />
+        <line x1="${meanX.toFixed(1)}" y1="${mt}" x2="${meanX.toFixed(1)}" y2="${mt + plotH}" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.65" />
+        <text x="${meanX.toFixed(1)}" y="${mt - 14}" text-anchor="middle" fill="#94a3b8" font-size="9.5">Mean ${gp.mean.toFixed(1)}</text>
+        ${nodesHtml}
+        ${
+          gt3
+            ? `<line x1="${cutX.toFixed(1)}" y1="${mt - 4}" x2="${cutX.toFixed(1)}" y2="${mt + plotH}" stroke="#f59e0b" stroke-width="2.5" />
+               <rect x="${(cutX - 30).toFixed(1)}" y="4" width="60" height="20" rx="5" fill="#f59e0b" />
+               <text x="${cutX.toFixed(1)}" y="17.5" text-anchor="middle" fill="#0b0f17" font-size="11" font-weight="800" font-family="Consolas, monospace">${cutoff.toFixed(1)}</text>`
+            : ""
+        }
+      `;
+
+      const tooltip = $("chartTooltip");
+      const map = new Map(drivers.map((d) => [d.driver_key, d]));
+      svg.querySelectorAll(".drv-node").forEach((node) => {
+        const d = map.get(node.dataset.key);
+        if (!d) return;
+        const subLine = isPre
+          ? `Pace: ${d.pace_score !== null ? d.pace_score.toFixed(1) : "--"} (${formatLapTime(d.best_lap_time)}) · iR: ${d.irating_score !== null ? d.irating_score.toFixed(1) : "--"}`
+          : `Q: ${d.quali_score !== null ? d.quali_score.toFixed(1) : "--"} · F: ${d.finishing_score.toFixed(1)} · RC: ${d.racecraft_score.toFixed(1)} · iR: ${d.irating_score !== null && d.irating_score !== undefined ? d.irating_score.toFixed(1) : "--"}`;
+        node.addEventListener("mouseenter", (e) => {
+          tooltip.innerHTML = `
+            <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:4px;">
+              <strong>#${d.rank} ${escapeHtml(d.driver_name)}</strong>
+              <span style="color:${d.assigned_class === "GTD Pro" ? "#f87171" : "#34d399"};font-weight:700;">${d.assigned_class}</span>
+            </div>
+            <div style="font-family:Consolas,monospace;font-size:12px;margin-bottom:4px;">
+              Score: <strong>${d.final_score.toFixed(2)}</strong> (${d.delta_to_cutoff >= 0 ? "+" : ""}${d.delta_to_cutoff.toFixed(2)} vs Benchmark)
+            </div>
+            <div style="color:#93a4be;font-size:11px;">${subLine}</div>
+            ${d.on_bubble ? `<div style="color:#fbbf24;font-size:11px;margin-top:3px;">★ On the Bubble</div>` : ""}
+          `;
+          tooltip.classList.remove("hidden");
+          posTip(e, wrap, tooltip);
+        });
+        node.addEventListener("mousemove", (e) => posTip(e, wrap, tooltip));
+        node.addEventListener("mouseleave", () => tooltip.classList.add("hidden"));
+        node.addEventListener("click", () => openDriverModal(d, isPre));
+      });
+    }
+
+    function posTip(e, wrap, tip) {
+      const rect = wrap.getBoundingClientRect();
+      let x = e.clientX - rect.left + 14;
+      let y = e.clientY - rect.top - 12;
+      if (x + 210 > rect.width) x = e.clientX - rect.left - 210;
+      if (y + 100 > rect.height) y = rect.height - 104;
+      tip.style.left = `${Math.max(8, x)}px`;
+      tip.style.top = `${Math.max(8, y)}px`;
+    }
+
+    function renderTrendChart(ev, isPre) {
+      const svg = $("trendChartSvg");
+      const wrap = $("trendChartWrap");
+      const width = Math.max(wrap.clientWidth || 280, 220);
+      const height = Math.max(wrap.clientHeight || 235, 180);
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+      const hist = ev.goalpost_history || [];
+      if (!hist.length) {
+        svg.innerHTML = `<text x="${width/2}" y="${height/2}" text-anchor="middle" fill="#647692" font-size="12">No sessions yet</text>`;
+        return;
+      }
+
+      const ml = 34, mr = 18, mt = 24, mb = 30;
+      const plotW = width - ml - mr;
+      const plotH = height - mt - mb;
+      const vals = hist.flatMap((h) => [h.cutoff, h.mean]);
+      const yMin = Math.max(50, Math.floor(Math.min(...vals) - 4));
+      const yMax = Math.min(100, Math.ceil(Math.max(...vals) + 4));
+      const ySpan = Math.max(yMax - yMin, 8);
+      const xOf = (i) => (hist.length === 1 ? ml + plotW / 2 : ml + (i / (hist.length - 1)) * plotW);
+      const yOf = (v) => mt + plotH - ((v - yMin) / ySpan) * plotH;
+
+      let grid = "";
+      for (let i = 0; i <= 4; i++) {
+        const v = yMin + (ySpan * i) / 4;
+        const gy = yOf(v);
+        grid += `
+          <line x1="${ml}" y1="${gy.toFixed(1)}" x2="${ml + plotW}" y2="${gy.toFixed(1)}" stroke="#1f2b40" stroke-dasharray="3 3" />
+          <text x="${ml - 6}" y="${(gy + 3.5).toFixed(1)}" text-anchor="end" fill="#647692" font-size="10" font-family="Consolas, monospace">${v.toFixed(0)}</text>`;
+      }
+
+      const gpPts = hist.map((h, i) => `${xOf(i).toFixed(1)},${yOf(h.cutoff).toFixed(1)}`).join(" ");
+      const meanPts = hist.map((h, i) => `${xOf(i).toFixed(1)},${yOf(h.mean).toFixed(1)}`).join(" ");
+      const prefix = isPre ? "T" : "R";
+      const dots = hist.map((h, i) => `
+        <circle cx="${xOf(i).toFixed(1)}" cy="${yOf(h.mean).toFixed(1)}" r="3" fill="#94a3b8" />
+        <circle cx="${xOf(i).toFixed(1)}" cy="${yOf(h.cutoff).toFixed(1)}" r="4.5" fill="#f59e0b" stroke="#0b0f17" stroke-width="1.5" />
+        <text x="${xOf(i).toFixed(1)}" y="${(yOf(h.cutoff) - 9).toFixed(1)}" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="700" font-family="Consolas, monospace">${h.cutoff.toFixed(1)}</text>
+        <text x="${xOf(i).toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="#93a4be" font-size="10.5">${prefix}${h.round_number}</text>`).join("");
+
+      svg.innerHTML = `
+        ${grid}
+        ${hist.length > 1 ? `<polyline fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3" points="${meanPts}" />` : ""}
+        ${hist.length > 1 ? `<polyline fill="none" stroke="#f59e0b" stroke-width="2.4" points="${gpPts}" />` : ""}
+        ${dots}
+        <g font-size="10" fill="#93a4be">
+          <line x1="${ml}" y1="10" x2="${ml + 14}" y2="10" stroke="#f59e0b" stroke-width="2.4" />
+          <text x="${ml + 18}" y="13">Benchmark</text>
+          <line x1="${ml + 78}" y1="10" x2="${ml + 92}" y2="10" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3" />
+          <text x="${ml + 96}" y="13">Mean</text>
+        </g>`;
+    }
+
+    function renderTable(ev, isPre) {
+      const gt3 = isPre || isWebGt3();
+      const accent = webClassAccent();
+      const allDrivers = ev.drivers || [];
+      const topScore = allDrivers.length ? allDrivers[0].final_score : 50;
+      const thead = $("placementThead");
+      thead.innerHTML = isPre
+        ? `<tr>
+            <th data-sort="rank" class="num">#</th>
+            <th data-sort="driver_name">Driver</th>
+            <th data-sort="current_league_class">League Roster</th>
+            <th data-sort="assigned_class">Projected Class</th>
+            <th data-sort="final_score" class="num">Ballpark Score</th>
+            <th data-sort="delta_to_cutoff" class="num">Δ Benchmark</th>
+            <th data-sort="pace_score" class="num">Pace</th>
+            <th data-sort="irating_score" class="num">iRating</th>
+            <th data-sort="sessions_count" class="num">Tests</th>
+          </tr>`
+        : `<tr>
+            <th data-sort="rank" class="num">#</th>
+            <th data-sort="driver_name">Driver</th>
+            ${gt3 ? `<th data-sort="current_league_class">League Roster</th><th data-sort="assigned_class">Projected Class</th>` : ""}
+            <th data-sort="final_score" class="num">Total Score</th>
+            <th data-sort="delta_to_cutoff" class="num">${gt3 ? "Δ Benchmark" : "Gap to #1"}</th>
+            <th data-sort="quali_score" class="num">Qualifying</th>
+            <th data-sort="finishing_score" class="num">Finishing</th>
+            <th data-sort="racecraft_score" class="num">Racecraft</th>
+            <th data-sort="irating_score" class="num">iRating</th>
+            <th data-sort="races_count" class="num">Races</th>
+          </tr>`;
+
+      thead.querySelectorAll("th[data-sort]").forEach((th) => {
+        th.addEventListener("click", () => {
+          const f = th.dataset.sort;
+          if (viewerState.sortField === f) {
+            viewerState.sortAsc = !viewerState.sortAsc;
+          } else {
+            viewerState.sortField = f;
+            viewerState.sortAsc = f === "rank" || f === "driver_name" || f === "assigned_class";
+          }
+          renderTable(ev, isPre);
+        });
+      });
+
+      const q = viewerState.search.trim().toLowerCase();
+      const filtered = allDrivers.filter((d) => {
+        if (gt3 && viewerState.filter === "pro" && d.assigned_class !== "GTD Pro") return false;
+        if (gt3 && viewerState.filter === "gtd" && d.assigned_class !== "GTD") return false;
+        if (gt3 && viewerState.filter === "bubble" && !d.on_bubble) return false;
+        if (gt3 && viewerState.filter === "moved" && d.movement !== "promoted" && d.movement !== "relegated") return false;
+        if (q) {
+          const hay = `${d.driver_name} ${d.car_name || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const sf = viewerState.sortField;
+      const dir = viewerState.sortAsc ? 1 : -1;
+      filtered.sort((a, b) => {
+        const va = a[sf], vb = b[sf];
+        if (typeof va === "string" || typeof vb === "string") {
+          return String(va || "zzz").localeCompare(String(vb || "zzz")) * dir;
+        }
+        const na = va === null || va === undefined ? -9999 : Number(va);
+        const nb = vb === null || vb === undefined ? -9999 : Number(vb);
+        return (na - nb) * dir;
+      });
+
+      const tbody = $("placementTbody");
+      tbody.innerHTML = filtered.map((d) => {
+        const isPro = d.assigned_class === "GTD Pro";
+        const barColor = gt3 ? (isPro ? "#ef4444" : "#10b981") : accent;
+        const deltaCls = gt3
+          ? (d.on_bubble ? "delta-bubble" : d.delta_to_cutoff >= 0 ? "delta-pos" : "delta-neg")
+          : (d.rank === 1 ? "delta-bubble" : "");
+        const badges = [];
+        if (gt3 && d.movement === "promoted") badges.push(`<span class="badge badge-up" title="${escapeHtml(d.movement_reason || "")}">▲ Promoted</span>`);
+        if (gt3 && d.movement === "relegated") badges.push(`<span class="badge badge-down" title="${escapeHtml(d.movement_reason || "")}">▼ Relegated</span>`);
+        if (gt3 && d.is_locked) badges.push(`<span class="badge badge-lock" title="Class manually locked by steward">🔒</span>`);
+        if (gt3 && d.provisional) badges.push(`<span class="badge badge-prov">PROV</span>`);
+
+        const rosterCell = d.current_league_class
+          ? `<span class="class-badge ${d.current_league_class === "GTD Pro" ? "class-pro" : "class-gtd"}">${escapeHtml(d.current_league_class)}</span>`
+          : `<span class="class-badge class-unassigned">Unassigned</span>`;
+
+        const metricCells = isPre
+          ? `
+            <td class="num"><div>${d.pace_score !== null ? d.pace_score.toFixed(1) : "--"}</div><div class="score-sub">${d.avg_pace_deficit_pct !== null ? `+${d.avg_pace_deficit_pct.toFixed(2)}%` : "No Lap"} · ${formatLapTime(d.best_lap_time)}</div></td>
+            <td class="num"><div>${d.irating_score !== null && d.irating_score !== undefined ? d.irating_score.toFixed(1) : "--"}</div><div class="score-sub">${d.latest_irating ? `${d.latest_irating} iR` : "No iR"}</div></td>
+            <td class="num"><div>${d.sessions_count}</div><div class="score-sub">${d.total_laps} laps</div></td>`
+          : `
+            <td class="num"><div>${d.quali_score !== null ? d.quali_score.toFixed(1) : "--"}</div><div class="score-sub">${d.avg_quali_deficit_pct !== null ? `+${d.avg_quali_deficit_pct.toFixed(2)}%` : "No Q"}</div></td>
+            <td class="num"><div>${d.finishing_score.toFixed(1)}</div><div class="score-sub">P${d.avg_finish_pos.toFixed(1)} ${d.avg_race_pace_deficit_pct !== null ? `+${d.avg_race_pace_deficit_pct.toFixed(2)}%` : ""}</div></td>
+            <td class="num"><div>${d.racecraft_score.toFixed(1)}</div><div class="score-sub">${d.avg_inc_per_lap.toFixed(2)} inc/L · ${d.total_pos_delta >= 0 ? "+" : ""}${d.total_pos_delta} pos</div></td>
+            <td class="num"><div>${d.irating_score !== null && d.irating_score !== undefined ? d.irating_score.toFixed(1) : "--"}</div><div class="score-sub">${d.latest_irating ? `${d.latest_irating} iR` : "No iR"}</div></td>
+            <td class="num"><div>${d.races_count}</div>${d.dropped_races ? `<div class="score-sub">-${d.dropped_races} drop</div>` : ""}</td>`;
+
+        const gap = d.final_score - topScore;
+        return `
+          <tr class="${gt3 && d.on_bubble ? "row-bubble" : ""}" data-key="${escapeHtml(d.driver_key)}" style="cursor:pointer;">
+            <td class="num" style="color:var(--text-muted);">${d.rank}</td>
+            <td>
+              <div class="driver-cell-name"><span>${escapeHtml(d.driver_name)}</span>${badges.join("")}</div>
+              <div class="driver-cell-sub">${escapeHtml(d.car_name || viewerState.activeClass)}${d.latest_irating ? ` · ${d.latest_irating} iR` : ""}</div>
+            </td>
+            ${gt3 ? `<td>${rosterCell}</td><td><span class="class-badge ${isPro ? "class-pro" : "class-gtd"}">${d.assigned_class}</span></td>` : ""}
+            <td class="num">
+              <div class="score-cell">
+                <span class="score-main">${d.final_score.toFixed(2)}</span>
+                <div class="mini-bar"><span style="width:${Math.max(8, Math.min(100, ((d.final_score - 50) / 50) * 90 + 10)).toFixed(1)}%;background:${barColor};"></span></div>
+              </div>
+            </td>
+            <td class="num ${deltaCls}">
+              ${
+                gt3
+                  ? `${d.delta_to_cutoff >= 0 ? "+" : ""}${d.delta_to_cutoff.toFixed(2)}${d.on_bubble ? `<div class="score-sub" style="color:#fbbf24;">BUBBLE</div>` : ""}`
+                  : d.rank === 1
+                    ? `<strong style="color:#fbbf24;">LEADER</strong>`
+                    : `${gap.toFixed(2)}`
+              }
+            </td>
+            ${metricCells}
+          </tr>`;
+      }).join("");
+
+      const map = new Map(filtered.map((d) => [d.driver_key, d]));
+      tbody.querySelectorAll("tr").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          const d = map.get(tr.dataset.key);
+          if (d) openDriverModal(d, isPre);
+        });
+      });
+    }
+
+    function openDriverModal(d, isPre) {
+      $("drvName").textContent = d.driver_name;
+      const badge = $("drvClassBadge");
+      badge.textContent = d.assigned_class;
+      badge.className = `class-badge ${d.assigned_class === "GTD Pro" ? "class-pro" : "class-gtd"}`;
+
+      const mb = $("drvMoveBadge");
+      if (d.movement === "promoted") {
+        mb.textContent = `▲ Promoted vs ${d.prev_season_name || "prior season"}`;
+        mb.className = "badge badge-up";
+      } else if (d.movement === "relegated") {
+        mb.textContent = `▼ Relegated vs ${d.prev_season_name || "prior season"}`;
+        mb.className = "badge badge-down";
+      } else {
+        mb.className = "badge hidden";
+      }
+
+      $("drvMeta").textContent = [
+        d.car_name || null,
+        d.latest_irating ? `${d.latest_irating} iRating` : null,
+        d.current_league_class ? `League Roster: ${d.current_league_class}` : null,
+      ].filter(Boolean).join(" · ");
+
+      $("drvKpis").innerHTML = isPre
+        ? `
+          <div class="driver-kpi"><span>Ballpark Score</span><strong>${d.final_score.toFixed(2)}</strong></div>
+          <div class="driver-kpi"><span>vs Benchmark</span><strong style="color:${d.delta_to_cutoff >= 0 ? "#f87171" : "#34d399"}">${d.delta_to_cutoff >= 0 ? "+" : ""}${d.delta_to_cutoff.toFixed(2)}</strong></div>
+          <div class="driver-kpi"><span>Pace Score</span><strong style="color:var(--quali)">${d.pace_score !== null ? d.pace_score.toFixed(1) : "--"}</strong></div>
+          <div class="driver-kpi"><span>iRating Score</span><strong style="color:var(--irating)">${d.irating_score !== null ? d.irating_score.toFixed(1) : "--"}</strong></div>
+          <div class="driver-kpi"><span>Best Lap</span><strong>${formatLapTime(d.best_lap_time)}</strong></div>
+          <div class="driver-kpi"><span>Tests / Laps</span><strong>${d.sessions_count} / ${d.total_laps}</strong></div>`
+        : `
+          <div class="driver-kpi"><span>Final Score</span><strong>${d.final_score.toFixed(2)}</strong></div>
+          <div class="driver-kpi"><span>vs Benchmark</span><strong style="color:${d.delta_to_cutoff >= 0 ? "#f87171" : "#34d399"}">${d.delta_to_cutoff >= 0 ? "+" : ""}${d.delta_to_cutoff.toFixed(2)}</strong></div>
+          <div class="driver-kpi"><span>Quali Score</span><strong style="color:var(--quali)">${d.quali_score !== null ? d.quali_score.toFixed(1) : "--"}</strong></div>
+          <div class="driver-kpi"><span>Finish Score</span><strong style="color:var(--finish)">${d.finishing_score.toFixed(1)}</strong></div>
+          <div class="driver-kpi"><span>Racecraft</span><strong style="color:var(--racecraft)">${d.racecraft_score.toFixed(1)}</strong></div>
+          <div class="driver-kpi"><span>iRating Score</span><strong style="color:var(--irating)">${d.irating_score !== null && d.irating_score !== undefined ? d.irating_score.toFixed(1) : "--"}</strong></div>`;
+
+      const mn = $("drvMovementNote");
+      if (d.movement_reason) {
+        mn.textContent = `Season-over-Season: ${d.movement_reason}`;
+        mn.classList.remove("hidden");
+      } else {
+        mn.classList.add("hidden");
+      }
+
+      $("drvHistThead").innerHTML = isPre
+        ? `<tr><th>Test</th><th>Event</th><th>Best Lap</th><th>Avg Lap</th><th class="num">Pace % Off</th><th class="num">Pace</th><th class="num">iR</th><th class="num">Total</th></tr>`
+        : `<tr><th>Rnd</th><th>Event</th><th>Start → Fin</th><th>Quali</th><th>Avg Lap</th><th class="num">Inc</th><th class="num">Q</th><th class="num">F</th><th class="num">RC</th><th class="num">iR</th><th class="num">Total</th></tr>`;
+
+      $("drvHistTbody").innerHTML = (d.history || []).map((h) => {
+        if (isPre) {
+          return `<tr class="${h.dropped ? "row-dropped" : ""}">
+            <td class="num">T${h.round_number}</td>
+            <td>${escapeHtml(h.event_name)}${h.dropped ? ` <span class="badge badge-prov">DROPPED</span>` : ""}</td>
+            <td class="num">${formatLapTime(h.best_lap_time)}</td>
+            <td class="num">${formatLapTime(h.avg_lap_time)}</td>
+            <td class="num">${h.pace_deficit_pct !== null ? `+${h.pace_deficit_pct.toFixed(2)}%` : "--"}</td>
+            <td class="num">${h.pace_score !== null ? h.pace_score.toFixed(1) : "--"}</td>
+            <td class="num">${h.irating_score !== null ? h.irating_score.toFixed(1) : "--"}</td>
+            <td class="num"><strong>${h.session_total_score.toFixed(2)}</strong></td>
+          </tr>`;
+        }
+        const deltaStr = h.pos_delta > 0 ? `+${h.pos_delta}` : `${h.pos_delta}`;
+        return `<tr class="${h.dropped ? "row-dropped" : ""}">
+          <td class="num">R${h.round_number}</td>
+          <td>${escapeHtml(h.event_name)}${h.dropped ? ` <span class="badge badge-prov">DROPPED</span>` : ""}</td>
+          <td class="num">P${h.start_pos} → P${h.finish_pos} (${deltaStr})</td>
+          <td class="num">${formatLapTime(h.qualify_time)}</td>
+          <td class="num">${formatLapTime(h.avg_lap_time)}</td>
+          <td class="num">${h.incidents}x</td>
+          <td class="num">${h.quali_score !== null ? h.quali_score.toFixed(1) : "--"}</td>
+          <td class="num">${h.finishing_score.toFixed(1)}</td>
+          <td class="num">${h.racecraft_score.toFixed(1)}</td>
+          <td class="num">${h.irating_score !== null && h.irating_score !== undefined ? h.irating_score.toFixed(1) : "--"}</td>
+          <td class="num"><strong>${h.race_total_score.toFixed(2)}</strong></td>
+        </tr>`;
+      }).join("");
+
+      $("drvSessionHistTitle").textContent = isPre
+        ? "Testing Session History"
+        : `Session History (${d._season_label || getActiveSeasonName()})`;
+
+      renderDriverCareerSection(d.driver_key, isPre);
+      $("driverModal").classList.remove("hidden");
+    }
+
+    // ── Multi-Season Historical Trends & Driver Career Modal ──────────────────
+
+    function collectClassSeasonsData(cls) {
+      const snap = viewerState.snapshot;
+      if (!snap || !snap.seasons) return [];
+      const out = [];
+      for (const sname of getSeasonNames()) {
+        const sobj = snap.seasons[sname];
+        const b = sobj && sobj.classes && sobj.classes[cls];
+        if (b && b.evaluation && (b.evaluation.drivers || []).length) {
+          out.push({ season_name: sname, evaluation: b.evaluation, bundle: b });
+        }
+      }
+      return out;
+    }
+
+    function buildHistoricalDriverMatrix(cls) {
+      const seasonList = collectClassSeasonsData(cls);
+      const map = new Map();
+
+      seasonList.forEach((sItem, sIdx) => {
+        const ev = sItem.evaluation;
+        const cutoff = ev.goalpost ? ev.goalpost.cutoff : null;
+        for (const d of ev.drivers || []) {
+          let rec = map.get(d.driver_key);
+          if (!rec) {
+            rec = {
+              driver_key: d.driver_key,
+              driver_name: d.driver_name,
+              car_name: d.car_name || "",
+              latest_irating: d.latest_irating || null,
+              by_season: {},
+              seasons_list: [],
+              total_races: 0,
+              latest_driver_obj: d,
+              latest_season_name: sItem.season_name,
+            };
+            map.set(d.driver_key, rec);
+          }
+          rec.driver_name = d.driver_name;
+          if (d.car_name) rec.car_name = d.car_name;
+          if (d.latest_irating) rec.latest_irating = d.latest_irating;
+          rec.latest_driver_obj = { ...d, _season_label: sItem.season_name };
+          rec.latest_season_name = sItem.season_name;
+          rec.total_races += Number(d.races_count || 0);
+          const entry = {
+            season_name: sItem.season_name,
+            season_idx: sIdx,
+            rank: d.rank,
+            final_score: d.final_score,
+            delta_to_cutoff: d.delta_to_cutoff,
+            cutoff,
+            current_league_class: d.current_league_class || null,
+            assigned_class: d.assigned_class || null,
+            races_count: d.races_count || 0,
+            avg_finish_pos: d.avg_finish_pos,
+            latest_irating: d.latest_irating,
+            driver_obj: { ...d, _season_label: sItem.season_name },
+          };
+          rec.by_season[sItem.season_name] = entry;
+          rec.seasons_list.push(entry);
+        }
+      });
+
+      const rows = Array.from(map.values()).map((rec) => {
+        const scores = rec.seasons_list.map((x) => x.final_score);
+        const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 50;
+        const first = rec.seasons_list[0];
+        const last = rec.seasons_list[rec.seasons_list.length - 1];
+        const trend = rec.seasons_list.length >= 2 ? Number((last.final_score - first.final_score).toFixed(2)) : null;
+        return {
+          ...rec,
+          seasons_count: rec.seasons_list.length,
+          career_avg: Number(avg.toFixed(2)),
+          latest_score: last ? last.final_score : 50,
+          trend,
+        };
+      });
+
+      return { seasonList, rows };
+    }
+
+    function renderDriverCareerSection(driverKey, isPre) {
+      const sec = $("drvCareerSection");
+      if (isPre || !viewerState.snapshot) {
+        sec.classList.add("hidden");
+        return;
+      }
+      const cls = viewerState.activeClass;
+      const gt3 = cls === "GT3";
+      const seasonList = collectClassSeasonsData(cls);
+      const pts = [];
+      seasonList.forEach((sItem) => {
+        const ev = sItem.evaluation;
+        const found = (ev.drivers || []).find((x) => x.driver_key === driverKey);
+        if (found) {
+          pts.push({
+            season_name: sItem.season_name,
+            score: found.final_score,
+            cutoff: ev.goalpost ? ev.goalpost.cutoff : null,
+            rank: found.rank,
+            roster_cls: found.current_league_class || null,
+            suggested_cls: found.assigned_class || null,
+            delta: found.delta_to_cutoff,
+            races: found.races_count,
+            avg_fin: found.avg_finish_pos,
+            ir: found.latest_irating,
+          });
+        }
+      });
+
+      if (pts.length < 2) {
+        sec.classList.add("hidden");
+        return;
+      }
+      sec.classList.remove("hidden");
+
+      // Render SVG Career Line Chart
+      const svg = $("drvCareerChartSvg");
+      const wrap = $("drvCareerChartWrap");
+      const W = Math.max(wrap.clientWidth || 720, 480);
+      const H = 175;
+      const pad = { top: 20, right: 28, bottom: 30, left: 42 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const vals = pts.flatMap((p) => (gt3 && p.cutoff !== null ? [p.score, p.cutoff] : [p.score]));
+      const minV = Math.max(50, Math.floor((Math.min(...vals) - 4) / 5) * 5);
+      const maxV = Math.min(100, Math.ceil((Math.max(...vals) + 4) / 5) * 5);
+      const xPos = (i) => pad.left + (pts.length === 1 ? plotW / 2 : (i / (pts.length - 1)) * plotW);
+      const yPos = (v) => pad.top + ((maxV - v) / Math.max(maxV - minV, 1)) * plotH;
+
+      let out = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%">`;
+      for (let t = minV; t <= maxV; t += Math.max(5, Math.round((maxV - minV) / 4))) {
+        const yy = yPos(t);
+        out += `<line x1="${pad.left}" x2="${W - pad.right}" y1="${yy}" y2="${yy}" stroke="#1c273b" stroke-dasharray="2 3" />`;
+        out += `<text x="${pad.left - 8}" y="${yy + 3}" text-anchor="end" fill="#647692" font-size="10" font-family="monospace">${t}</text>`;
+      }
+      if (gt3) {
+        const gpPts = pts.filter((p) => p.cutoff !== null);
+        if (gpPts.length >= 2) {
+          const gpLine = pts.map((p, i) => `${xPos(i)},${yPos(p.cutoff)}`).join(" ");
+          out += `<polyline fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="5 4" points="${gpLine}" opacity="0.85" />`;
+        }
+      }
+      const linePts = pts.map((p, i) => `${xPos(i)},${yPos(p.score)}`).join(" ");
+      out += `<polyline fill="none" stroke="#38bdf8" stroke-width="2.6" points="${linePts}" />`;
+
+      pts.forEach((p, i) => {
+        const cx = xPos(i);
+        const cy = yPos(p.score);
+        const dotColor = gt3
+          ? ((p.roster_cls || p.suggested_cls) === "GTD Pro" ? "#ef4444" : "#10b981")
+          : webClassAccent();
+        out += `<circle cx="${cx}" cy="${cy}" r="5.5" fill="${dotColor}" stroke="#0b0f17" stroke-width="1.8" />`;
+        out += `<text x="${cx}" y="${cy - 10}" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700" font-family="monospace">${p.score.toFixed(1)}</text>`;
+        out += `<text x="${cx}" y="${H - 9}" text-anchor="middle" fill="#94a3b8" font-size="10.5">${escapeHtml(p.season_name)}</text>`;
+      });
+      out += `</svg>`;
+      svg.innerHTML = out;
+
+      $("drvCareerThead").innerHTML = gt3
+        ? `<tr><th>Season</th><th>League Roster</th><th>Suggested</th><th class="num">Rank</th><th class="num">Score</th><th class="num">Δ BM</th><th class="num">Races</th><th class="num">Avg Fin</th><th class="num">iRating</th></tr>`
+        : `<tr><th>Season</th><th class="num">Rank</th><th class="num">Score</th><th class="num">Races</th><th class="num">Avg Fin</th><th class="num">iRating</th></tr>`;
+
+      $("drvCareerTbody").innerHTML = pts.map((p) => {
+        if (gt3) {
+          const rBadge = p.roster_cls
+            ? `<span class="class-badge ${p.roster_cls === "GTD Pro" ? "class-pro" : "class-gtd"}">${escapeHtml(p.roster_cls)}</span>`
+            : `<span class="class-badge class-unassigned">Unassigned</span>`;
+          const sBadge = `<span class="class-badge ${p.suggested_cls === "GTD Pro" ? "class-pro" : "class-gtd"}">${escapeHtml(p.suggested_cls)}</span>`;
+          return `<tr>
+            <td><strong>${escapeHtml(p.season_name)}</strong></td>
+            <td>${rBadge}</td>
+            <td>${sBadge}</td>
+            <td class="num">#${p.rank}</td>
+            <td class="num"><strong>${p.score.toFixed(2)}</strong></td>
+            <td class="num ${p.delta >= 0 ? "delta-pos" : "delta-neg"}">${p.delta >= 0 ? "+" : ""}${p.delta.toFixed(2)}</td>
+            <td class="num">${p.races}</td>
+            <td class="num">P${p.avg_fin.toFixed(1)}</td>
+            <td class="num">${p.ir || "--"}</td>
+          </tr>`;
+        }
+        return `<tr>
+          <td><strong>${escapeHtml(p.season_name)}</strong></td>
+          <td class="num">#${p.rank}</td>
+          <td class="num"><strong>${p.score.toFixed(2)}</strong></td>
+          <td class="num">${p.races}</td>
+          <td class="num">P${p.avg_fin.toFixed(1)}</td>
+          <td class="num">${p.ir || "--"}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderHistoricalTrends() {
+      const cls = viewerState.activeClass;
+      const gt3 = cls === "GT3";
+      const { seasonList, rows } = buildHistoricalDriverMatrix(cls);
+
+      $("histDriverChartTitle").textContent = `${cls} Driver Score Progression Across Seasons`;
+      $("histBenchTitle").textContent = gt3 ? "Multi-Season Benchmark Trend" : `${cls} Multi-Season Field Trend`;
+      $("histBenchSub").textContent = gt3
+        ? "Benchmark Score vs. Field Mean by Season"
+        : "Field Mean & Active Driver Count by Season";
+      $("histMatrixTitle").textContent = `${cls} Multi-Season Driver History (${rows.length} drivers)`;
+
+      // Default selection: top 5 drivers from the latest season who raced in 2+ seasons (or top 5 overall)
+      if (!viewerState.histSelectedKeys.length && rows.length) {
+        const multi = rows.filter((r) => r.seasons_count >= 2).sort((a, b) => b.latest_score - a.latest_score);
+        const pool = multi.length ? multi : [...rows].sort((a, b) => b.latest_score - a.latest_score);
+        viewerState.histSelectedKeys = pool.slice(0, 5).map((r) => r.driver_key);
+      }
+      // Prune keys not in this class
+      const validKeys = new Set(rows.map((r) => r.driver_key));
+      viewerState.histSelectedKeys = viewerState.histSelectedKeys.filter((k) => validKeys.has(k));
+
+      renderHistDriverChart(seasonList, rows, gt3);
+      renderHistBenchChart(seasonList, gt3);
+      renderHistMatrixTable(seasonList, rows, gt3);
+    }
+
+    function renderHistDriverChart(seasonList, rows, gt3) {
+      const svg = $("histDriverChartSvg");
+      const wrap = $("histDriverChartWrap");
+      const legend = $("histDriverLegend");
+      const W = Math.max(wrap.clientWidth || 720, 480);
+      const H = 260;
+      const pad = { top: 22, right: 30, bottom: 34, left: 46 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      if (!seasonList.length) {
+        svg.innerHTML = `<text x="50%" y="50%" text-anchor="middle" fill="#647692" font-size="13">No multi-season data available for this class</text>`;
+        legend.innerHTML = "";
+        return;
+      }
+
+      const byKey = new Map(rows.map((r) => [r.driver_key, r]));
+      const selected = viewerState.histSelectedKeys.map((k) => byKey.get(k)).filter(Boolean);
+
+      const vals = [];
+      if (gt3) {
+        seasonList.forEach((s) => {
+          if (s.evaluation.goalpost) vals.push(s.evaluation.goalpost.cutoff);
+        });
+      }
+      selected.forEach((rec) => {
+        rec.seasons_list.forEach((p) => vals.push(p.final_score));
+      });
+      const minV = vals.length ? Math.max(50, Math.floor((Math.min(...vals) - 4) / 5) * 5) : 50;
+      const maxV = vals.length ? Math.min(100, Math.ceil((Math.max(...vals) + 4) / 5) * 5) : 100;
+
+      const xPos = (i) => pad.left + (seasonList.length === 1 ? plotW / 2 : (i / (seasonList.length - 1)) * plotW);
+      const yPos = (v) => pad.top + ((maxV - v) / Math.max(maxV - minV, 1)) * plotH;
+
+      let out = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%">`;
+      const step = Math.max(5, Math.round((maxV - minV) / 5));
+      for (let t = minV; t <= maxV; t += step) {
+        const yy = yPos(t);
+        out += `<line x1="${pad.left}" x2="${W - pad.right}" y1="${yy}" y2="${yy}" stroke="#1c273b" stroke-dasharray="2 3" />`;
+        out += `<text x="${pad.left - 8}" y="${yy + 3}" text-anchor="end" fill="#647692" font-size="10" font-family="monospace">${t}</text>`;
+      }
+
+      seasonList.forEach((s, i) => {
+        const cx = xPos(i);
+        out += `<line x1="${cx}" x2="${cx}" y1="${pad.top}" y2="${pad.top + plotH}" stroke="#192338" />`;
+        out += `<text x="${cx}" y="${H - 10}" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="600">${escapeHtml(s.season_name)}</text>`;
+      });
+
+      // GT3 Benchmark reference dashed line
+      if (gt3 && seasonList.length >= 2) {
+        const gpPts = seasonList.map((s, i) => `${xPos(i)},${yPos(s.evaluation.goalpost.cutoff)}`).join(" ");
+        out += `<polyline fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 4" points="${gpPts}" opacity="0.85" />`;
+      }
+
+      // Selected driver lines
+      selected.forEach((rec, idx) => {
+        const color = HIST_PALETTE[idx % HIST_PALETTE.length];
+        const coords = [];
+        seasonList.forEach((s, i) => {
+          const cell = rec.by_season[s.season_name];
+          if (cell) coords.push({ x: xPos(i), y: yPos(cell.final_score), cell, sname: s.season_name });
+        });
+        if (coords.length >= 2) {
+          out += `<polyline fill="none" stroke="${color}" stroke-width="2.6" points="${coords.map((c) => `${c.x},${c.y}`).join(" ")}" />`;
+        }
+        coords.forEach((c) => {
+          out += `<circle class="hist-dot" data-key="${escapeHtml(rec.driver_key)}" data-season="${escapeHtml(c.sname)}" cx="${c.x}" cy="${c.y}" r="5.5" fill="${color}" stroke="#0b0f17" stroke-width="1.8" style="cursor:pointer;" />`;
+        });
+      });
+
+      if (!selected.length) {
+        out += `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#647692" font-size="12.5">Select drivers below to plot their career trajectories</text>`;
+      }
+      out += `</svg>`;
+      svg.innerHTML = out;
+
+      // Tooltip interaction on dots
+      const tip = $("histTooltip");
+      svg.querySelectorAll(".hist-dot").forEach((dot) => {
+        dot.addEventListener("mouseenter", (e) => {
+          const rec = byKey.get(dot.dataset.key);
+          const cell = rec && rec.by_season[dot.dataset.season];
+          if (!rec || !cell) return;
+          const clsTxt = gt3 ? ` · ${cell.current_league_class || cell.assigned_class}` : "";
+          tip.innerHTML = `
+            <div style="font-weight:700;color:#f8fafc;margin-bottom:3px;">${escapeHtml(rec.driver_name)}</div>
+            <div style="color:#94a3b8;">${escapeHtml(cell.season_name)}${escapeHtml(clsTxt)}</div>
+            <div style="font-family:var(--font-mono);margin-top:3px;">Score: <strong style="color:#38bdf8;">${cell.final_score.toFixed(2)}</strong> · Rank #${cell.rank} · ${cell.races_count} races</div>
+          `;
+          tip.classList.remove("hidden");
+          const rect = wrap.getBoundingClientRect();
+          const left = Math.min(rect.width - 220, Math.max(8, e.clientX - rect.left + 12));
+          const top = Math.max(8, e.clientY - rect.top - 58);
+          tip.style.left = `${left}px`;
+          tip.style.top = `${top}px`;
+        });
+        dot.addEventListener("mouseleave", () => tip.classList.add("hidden"));
+        dot.addEventListener("click", () => {
+          const rec = byKey.get(dot.dataset.key);
+          if (rec && rec.latest_driver_obj) openDriverModal(rec.latest_driver_obj, false);
+        });
+      });
+
+      // Interactive legend pills
+      const benchPill = gt3
+        ? `<span class="hist-pill" style="cursor:default;border-color:rgba(245,158,11,0.45);color:#fcd34d;"><span class="hist-swatch" style="background:#f59e0b;"></span>GT3 Benchmark</span>`
+        : "";
+      legend.innerHTML = benchPill + selected.map((rec, idx) => {
+        const color = HIST_PALETTE[idx % HIST_PALETTE.length];
+        return `<button class="hist-pill" data-remove-key="${escapeHtml(rec.driver_key)}" title="Click to remove from chart"><span class="hist-swatch" style="background:${color};"></span>${escapeHtml(rec.driver_name)} ×</button>`;
+      }).join("");
+      legend.querySelectorAll("[data-remove-key]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          viewerState.histSelectedKeys = viewerState.histSelectedKeys.filter((k) => k !== btn.dataset.removeKey);
+          renderHistoricalTrends();
+        });
+      });
+    }
+
+    function renderHistBenchChart(seasonList, gt3) {
+      const svg = $("histBenchChartSvg");
+      const wrap = $("histBenchChartWrap");
+      const W = Math.max(wrap.clientWidth || 360, 260);
+      const H = 260;
+      const pad = { top: 24, right: 26, bottom: 38, left: 42 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      if (!seasonList.length) {
+        svg.innerHTML = `<text x="50%" y="50%" text-anchor="middle" fill="#647692" font-size="12">No seasons available</text>`;
+        return;
+      }
+
+      const vals = seasonList.flatMap((s) =>
+        gt3 ? [s.evaluation.goalpost.cutoff, s.evaluation.goalpost.mean] : [s.evaluation.goalpost.mean]
+      );
+      const minV = Math.max(50, Math.floor((Math.min(...vals) - 4) / 5) * 5);
+      const maxV = Math.min(100, Math.ceil((Math.max(...vals) + 4) / 5) * 5);
+      const xPos = (i) => pad.left + (seasonList.length === 1 ? plotW / 2 : (i / (seasonList.length - 1)) * plotW);
+      const yPos = (v) => pad.top + ((maxV - v) / Math.max(maxV - minV, 1)) * plotH;
+
+      let out = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%">`;
+      const step = Math.max(5, Math.round((maxV - minV) / 4));
+      for (let t = minV; t <= maxV; t += step) {
+        const yy = yPos(t);
+        out += `<line x1="${pad.left}" x2="${W - pad.right}" y1="${yy}" y2="${yy}" stroke="#1c273b" stroke-dasharray="2 3" />`;
+        out += `<text x="${pad.left - 8}" y="${yy + 3}" text-anchor="end" fill="#647692" font-size="10" font-family="monospace">${t}</text>`;
+      }
+
+      const meanPts = seasonList.map((s, i) => `${xPos(i)},${yPos(s.evaluation.goalpost.mean)}`).join(" ");
+      out += `<polyline fill="none" stroke="${gt3 ? "#38bdf8" : webClassAccent()}" stroke-width="2.2" stroke-dasharray="${gt3 ? "4 3" : "none"}" points="${meanPts}" />`;
+
+      if (gt3) {
+        const cutPts = seasonList.map((s, i) => `${xPos(i)},${yPos(s.evaluation.goalpost.cutoff)}`).join(" ");
+        out += `<polyline fill="none" stroke="#f59e0b" stroke-width="2.6" points="${cutPts}" />`;
+      }
+
+      seasonList.forEach((s, i) => {
+        const cx = xPos(i);
+        const meanY = yPos(s.evaluation.goalpost.mean);
+        out += `<circle cx="${cx}" cy="${meanY}" r="4" fill="${gt3 ? "#38bdf8" : webClassAccent()}" />`;
+        if (gt3) {
+          const cutY = yPos(s.evaluation.goalpost.cutoff);
+          out += `<circle cx="${cx}" cy="${cutY}" r="5" fill="#f59e0b" stroke="#0b0f17" stroke-width="1.5" />`;
+          out += `<text x="${cx}" y="${cutY - 9}" text-anchor="middle" fill="#fcd34d" font-size="10.5" font-weight="700" font-family="monospace">${s.evaluation.goalpost.cutoff.toFixed(1)}</text>`;
+        } else {
+          out += `<text x="${cx}" y="${meanY - 9}" text-anchor="middle" fill="#f8fafc" font-size="10.5" font-weight="700" font-family="monospace">${s.evaluation.goalpost.mean.toFixed(1)}</text>`;
+        }
+        const shortLbl = s.season_name.replace(/20(\d\d)\s+Season\s+/i, "'$1 S");
+        out += `<text x="${cx}" y="${H - 18}" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-weight="600">${escapeHtml(shortLbl)}</text>`;
+        out += `<text x="${cx}" y="${H - 5}" text-anchor="middle" fill="#647692" font-size="9.5" font-family="monospace">${s.evaluation.summary.total_drivers} drv</text>`;
+      });
+
+      out += `</svg>`;
+      svg.innerHTML = out;
+    }
+
+    function renderHistMatrixTable(seasonList, rows, gt3) {
+      const q = viewerState.histSearch.trim().toLowerCase();
+      let filtered = rows.filter((r) => !q || r.driver_name.toLowerCase().includes(q) || (r.car_name || "").toLowerCase().includes(q));
+
+      const sf = viewerState.histSortField;
+      const dir = viewerState.histSortAsc ? 1 : -1;
+      filtered.sort((a, b) => {
+        if (sf === "driver_name") return a.driver_name.localeCompare(b.driver_name) * dir;
+        if (sf.startsWith("season:")) {
+          const sn = sf.slice(7);
+          const va = a.by_season[sn] ? a.by_season[sn].final_score : -1;
+          const vb = b.by_season[sn] ? b.by_season[sn].final_score : -1;
+          return (va - vb) * dir;
+        }
+        const va = a[sf] === null || a[sf] === undefined ? -9999 : Number(a[sf]);
+        const vb = b[sf] === null || b[sf] === undefined ? -9999 : Number(b[sf]);
+        return (va - vb) * dir;
+      });
+
+      const thead = $("histMatrixThead");
+      thead.innerHTML = `<tr>
+        <th style="width:42px;cursor:default;">Plot</th>
+        <th data-hsort="driver_name">Driver</th>
+        ${seasonList.map((s) => `<th class="num" data-hsort="season:${escapeHtml(s.season_name)}">${escapeHtml(s.season_name)}</th>`).join("")}
+        <th class="num" data-hsort="career_avg">Career Avg</th>
+        <th class="num" data-hsort="trend">Net Trend</th>
+        <th class="num" data-hsort="total_races">Total Races</th>
+      </tr>`;
+
+      thead.querySelectorAll("th[data-hsort]").forEach((th) => {
+        th.addEventListener("click", () => {
+          const f = th.dataset.hsort;
+          if (viewerState.histSortField === f) viewerState.histSortAsc = !viewerState.histSortAsc;
+          else {
+            viewerState.histSortField = f;
+            viewerState.histSortAsc = f === "driver_name";
+          }
+          renderHistMatrixTable(seasonList, rows, gt3);
+        });
+      });
+
+      const selSet = new Set(viewerState.histSelectedKeys);
+      const tbody = $("histMatrixTbody");
+      tbody.innerHTML = filtered.map((r) => {
+        const checked = selSet.has(r.driver_key);
+        const selIdx = viewerState.histSelectedKeys.indexOf(r.driver_key);
+        const swatch = selIdx >= 0 ? `<span class="hist-swatch" style="background:${HIST_PALETTE[selIdx % HIST_PALETTE.length]};"></span>` : "";
+        const seasonCells = seasonList.map((s) => {
+          const c = r.by_season[s.season_name];
+          if (!c) return `<td class="num" style="color:var(--text-dim);">—</td>`;
+          if (gt3) {
+            const clsLbl = c.current_league_class || c.assigned_class;
+            const clsCss = clsLbl === "GTD Pro" ? "class-pro" : "class-gtd";
+            const shortCls = clsLbl === "GTD Pro" ? "PRO" : "GTD";
+            return `<td class="num">
+              <div><strong>${c.final_score.toFixed(1)}</strong></div>
+              <div style="margin-top:2px;"><span class="class-badge ${clsCss}" style="font-size:9.5px;padding:1px 5px;">${shortCls}</span></div>
+            </td>`;
+          }
+          return `<td class="num">
+            <div><strong>${c.final_score.toFixed(1)}</strong></div>
+            <div class="score-sub">#${c.rank} · ${c.races_count}r</div>
+          </td>`;
+        }).join("");
+
+        let trendHtml = `<span class="trend-flat">—</span>`;
+        if (r.trend !== null) {
+          const clsT = r.trend > 0.25 ? "trend-up" : r.trend < -0.25 ? "trend-down" : "trend-flat";
+          const arrow = r.trend > 0.25 ? "▲ " : r.trend < -0.25 ? "▼ " : "";
+          trendHtml = `<span class="${clsT}">${arrow}${r.trend >= 0 ? "+" : ""}${r.trend.toFixed(2)}</span>`;
+        }
+
+        return `<tr data-hkey="${escapeHtml(r.driver_key)}" style="cursor:pointer;">
+          <td onclick="event.stopPropagation();"><input type="checkbox" class="hist-check" data-ckey="${escapeHtml(r.driver_key)}" ${checked ? "checked" : ""} /></td>
+          <td>
+            <div class="driver-cell-name">${swatch}<span>${escapeHtml(r.driver_name)}</span></div>
+            <div class="driver-cell-sub">${escapeHtml(r.car_name || viewerState.activeClass)}${r.latest_irating ? ` · ${r.latest_irating} iR` : ""} · ${r.seasons_count} season${r.seasons_count === 1 ? "" : "s"}</div>
+          </td>
+          ${seasonCells}
+          <td class="num"><strong>${r.career_avg.toFixed(2)}</strong></td>
+          <td class="num">${trendHtml}</td>
+          <td class="num">${r.total_races}</td>
+        </tr>`;
+      }).join("");
+
+      const byKey = new Map(rows.map((r) => [r.driver_key, r]));
+      tbody.querySelectorAll(".hist-check").forEach((cb) => {
+        cb.addEventListener("change", () => {
+          const k = cb.dataset.ckey;
+          if (cb.checked) {
+            if (!viewerState.histSelectedKeys.includes(k)) {
+              if (viewerState.histSelectedKeys.length >= 6) viewerState.histSelectedKeys.shift();
+              viewerState.histSelectedKeys.push(k);
+            }
+          } else {
+            viewerState.histSelectedKeys = viewerState.histSelectedKeys.filter((x) => x !== k);
+          }
+          renderHistoricalTrends();
+        });
+      });
+
+      tbody.querySelectorAll("tr[data-hkey]").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          const rec = byKey.get(tr.dataset.hkey);
+          if (rec && rec.latest_driver_obj) openDriverModal(rec.latest_driver_obj, false);
+        });
+      });
+    }
+
+    function readJsonFile(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          loadSnapshotObject(JSON.parse(String(reader.result || "")));
+        } catch (err) {
+          alert(`Could not load snapshot JSON: ${err.message}`);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function openWebPrStudio() {
+      const snap = viewerState.snapshot;
+      if (!snap || !window.EORPowerRanking) return;
+      const isPre = snap.mode === "preseason";
+      const cls = isPre ? "GT3" : viewerState.activeClass;
+      const list = getOrderedSessions();
+      const sel = $("webPrScopeSelect");
+      sel.innerHTML = [
+        `<option value="all">${isPre ? "All Pre-Season Tests" : "Full Season (All Included Rounds)"}</option>`,
+        ...list.map(
+          (item) =>
+            `<option value="${item.id}">${isPre ? "Test" : "Round"} ${item.meta.round_number} — ${escapeHtml(sessionTrackLabel(item.meta))}</option>`
+        ),
+      ].join("");
+      sel.value = viewerState.scope;
+      $("webPrLayoutWrap").classList.toggle("hidden", cls !== "GT3");
+      $("webPrTitleInput").value = "";
+      $("webPrTitleInput").placeholder = `Auto (e.g. ${cls} POWER RANKINGS — FULL SEASON)`;
+      $("prModal").classList.remove("hidden");
+      renderWebPrPreview();
+    }
+
+    function getWebPrOpts() {
+      const snap = viewerState.snapshot;
+      const bundle = getActiveClassBundle();
+      const isPre = snap.mode === "preseason";
+      const cls = isPre ? "GT3" : viewerState.activeClass;
+      const sc = $("webPrScopeSelect").value || "all";
+      const ev = sc !== "all" && bundle.session_evaluations[sc] ? bundle.session_evaluations[sc] : bundle.evaluation;
+      let scopeTitle = isPre ? "PRE-SEASON OVERALL" : "FULL SEASON";
+      let scopeSub = isPre
+        ? `${ev.summary.sessions_included} Testing Session(s)`
+        : `${ev.summary.sessions_included} Included Round(s)`;
+      let fileSlug = isPre ? "PreSeason_Overall" : `${cls}_Full_Season`;
+      let prevEvaluation = null;
+      if (sc !== "all" && bundle.session_evaluations[sc]) {
+        const m = bundle.session_evaluations[sc].session_meta || {};
+        const trackLbl = sessionTrackLabel(m);
+        scopeTitle = `${isPre ? "TEST" : "ROUND"} ${m.round_number} · ${trackLbl}`;
+        scopeSub = [m.event_date].filter(Boolean).join(" · ");
+        fileSlug = `${cls}_${isPre ? "Test" : "Round"}${m.round_number}_${trackLbl}`;
+
+        const ordered = getOrderedSessions();
+        const idx = ordered.findIndex((item) => String(item.id) === String(sc));
+        if (idx > 0) {
+          prevEvaluation = ordered[idx - 1].ev || null;
+        }
+      }
+      const theme = $("webPrThemeSelect").value || "eor_imsa";
+      $("webPrColorWrap").classList.toggle("hidden", theme !== "eor_imsa");
+      return {
+        evaluation: ev,
+        seasonEvaluation: bundle.evaluation,
+        prevEvaluation,
+        seriesClass: cls,
+        seasonName: getActiveSeasonName(),
+        scopeTitle,
+        scopeSub,
+        mode: snap.mode,
+        theme,
+        colorMode: $("webPrColorSelect").value || "manufacturer",
+        layout: cls === "GT3" ? $("webPrLayoutSelect").value : "ladder",
+        showSubScores: $("webPrShowSub").checked,
+        customTitle: $("webPrTitleInput").value.trim(),
+        isSingleRace: sc !== "all",
+        fileSlug,
+      };
+    }
+
+    function renderWebPrPreview() {
+      if (!viewerState.snapshot || !window.EORPowerRanking) return;
+      window.EORPowerRanking.renderPowerRankingCanvas($("webPrCanvas"), getWebPrOpts());
+    }
+
+    function bindViewerEvents() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("embed") === "1") {
+        document.body.classList.add("embed-mode");
+        $("btnUploadJson").classList.add("hidden");
+      }
+
+      $("btnUploadJson").addEventListener("click", () => $("jsonFileInput").click());
+      $("btnEmptyUpload").addEventListener("click", () => $("jsonFileInput").click());
+      $("jsonFileInput").addEventListener("change", (e) => {
+        if (e.target.files && e.target.files[0]) readJsonFile(e.target.files[0]);
+        e.target.value = "";
+      });
+
+      $("webSeasonSelect").addEventListener("change", (e) => {
+        viewerState.activeSeason = e.target.value;
+        viewerState.scope = "all";
+        viewerState.filter = "all";
+        renderClassTabs();
+        renderScopeSelect();
+        renderAll();
+      });
+
+      document.querySelectorAll("#webViewSwitch .view-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          viewerState.activeView = btn.dataset.view;
+          renderSeasonControls();
+          renderClassTabs();
+          renderScopeSelect();
+          renderAll();
+        });
+      });
+
+      $("histDriverSearch").addEventListener("input", (e) => {
+        viewerState.histSearch = e.target.value;
+        if (viewerState.snapshot && viewerState.activeView === "trends") renderHistoricalTrends();
+      });
+
+      $("btnHistTop5").addEventListener("click", () => {
+        viewerState.histSelectedKeys = [];
+        if (viewerState.snapshot) renderHistoricalTrends();
+      });
+
+      $("btnHistClear").addEventListener("click", () => {
+        viewerState.histSelectedKeys = [];
+        const { seasonList, rows } = buildHistoricalDriverMatrix(viewerState.activeClass);
+        const gt3 = viewerState.activeClass === "GT3";
+        renderHistDriverChart(seasonList, rows, gt3);
+        renderHistMatrixTable(seasonList, rows, gt3);
+      });
+
+      $("webScopeSelect").addEventListener("change", (e) => {
+        viewerState.scope = e.target.value;
+        renderScopeSelect();
+        renderAll();
+      });
+
+      $("btnWebPowerRanking").addEventListener("click", openWebPrStudio);
+      $("btnClosePrModal").addEventListener("click", () => $("prModal").classList.add("hidden"));
+      $("btnCancelPrModal").addEventListener("click", () => $("prModal").classList.add("hidden"));
+      $("prModal").addEventListener("click", (e) => { if (e.target === $("prModal")) $("prModal").classList.add("hidden"); });
+      $("webPrScopeSelect").addEventListener("change", renderWebPrPreview);
+      $("webPrThemeSelect").addEventListener("change", renderWebPrPreview);
+      $("webPrLayoutSelect").addEventListener("change", renderWebPrPreview);
+      $("webPrColorSelect").addEventListener("change", renderWebPrPreview);
+      $("webPrShowSub").addEventListener("change", renderWebPrPreview);
+      $("webPrTitleInput").addEventListener("input", renderWebPrPreview);
+
+      $("btnWebDownloadPr").addEventListener("click", () => {
+        const opts = getWebPrOpts();
+        const fname = `EOR_Power_Rankings_${opts.seasonName}_${opts.fileSlug}.png`.replace(/[^a-zA-Z0-9._-]+/g, "_");
+        const a = document.createElement("a");
+        a.href = $("webPrCanvas").toDataURL("image/png");
+        a.download = fname;
+        a.click();
+      });
+
+      $("btnWebCopyPr").addEventListener("click", async () => {
+        try {
+          const blob = await new Promise((res) => $("webPrCanvas").toBlob(res, "image/png"));
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          alert("Power Ranking image copied to clipboard!");
+        } catch {
+          alert("Clipboard copy blocked by browser — please click Download PNG instead.");
+        }
+      });
+
+      $("driverSearch").addEventListener("input", (e) => {
+        viewerState.search = e.target.value;
+        if (viewerState.snapshot) renderTable(getActiveEval(), viewerState.snapshot.mode === "preseason");
+      });
+
+      document.querySelectorAll("#filterChips .chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          document.querySelectorAll("#filterChips .chip").forEach((c) => c.classList.remove("active"));
+          chip.classList.add("active");
+          viewerState.filter = chip.dataset.filter;
+          if (viewerState.snapshot) renderTable(getActiveEval(), viewerState.snapshot.mode === "preseason");
+        });
+      });
+
+      $("btnCloseDriverModal").addEventListener("click", () => $("driverModal").classList.add("hidden"));
+      $("driverModal").addEventListener("click", (e) => {
+        if (e.target === $("driverModal")) $("driverModal").classList.add("hidden");
+      });
+
+      let dragDepth = 0;
+      window.addEventListener("dragenter", (e) => { e.preventDefault(); dragDepth++; $("dropOverlay").classList.remove("hidden"); });
+      window.addEventListener("dragover", (e) => e.preventDefault());
+      window.addEventListener("dragleave", () => { dragDepth = Math.max(0, dragDepth - 1); if (dragDepth === 0) $("dropOverlay").classList.add("hidden"); });
+      window.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        $("dropOverlay").classList.add("hidden");
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) readJsonFile(f);
+      });
+
+      window.addEventListener("resize", () => {
+        if (viewerState.snapshot) {
+          if (viewerState.activeView === "trends") {
+            renderHistoricalTrends();
+          } else {
+            const isPre = viewerState.snapshot.mode === "preseason";
+            const bundle = getActiveClassBundle();
+            renderDistributionChart(getActiveEval(), isPre);
+            if (bundle) renderTrendChart(bundle.evaluation, isPre);
+          }
+        }
+      });
+    }
+
+    async function bootstrapViewer() {
+      bindViewerEvents();
+
+      // 1. Check for embedded snapshot (exported directly from desktop .exe as standalone HTML)
+      const embEl = $("embeddedSnapshot");
+      const rawText = embEl ? embEl.textContent.trim() : "";
+      if (rawText && rawText.startsWith("{")) {
+        try {
+          loadSnapshotObject(JSON.parse(rawText), true);
+          return;
+        } catch (err) {
+          console.error("Failed to parse embedded snapshot:", err);
+        }
+      }
+
+      // 2. Check ?data=URL query parameter or default ./data.json when hosted on a web server
+      const params = new URLSearchParams(window.location.search);
+      const dataUrl = params.get("data") || (window.location.protocol !== "file:" ? "./data.json" : null);
+      if (dataUrl) {
+        try {
+          const resp = await fetch(dataUrl, { cache: "no-store" });
+          if (resp.ok) {
+            const json = await resp.json();
+            loadSnapshotObject(json, true);
+            return;
+          }
+        } catch (err) {
+          // Fall back cleanly to Upload Dropzone
+        }
+      }
+
+      $("emptyUploadPanel").classList.remove("hidden");
+    }
+
+    bootstrapViewer();
+  </script>
+</body>
+</html>

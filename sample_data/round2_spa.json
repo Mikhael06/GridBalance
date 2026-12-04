@@ -1,0 +1,64 @@
+{
+  "subsession_id": 71298412,
+  "session_name": "EOR Round 2 - Spa-Francorchamps 60m",
+  "series_name": "EOR GT3 Championship",
+  "start_time": "2026-10-19T20:00:00Z",
+  "track": {
+    "track_name": "Circuit de Spa-Francorchamps",
+    "config_name": "Grand Prix Pits"
+  },
+  "session_results": [
+    {
+      "simsession_number": -1,
+      "simsession_type_name": "Open Qualifying",
+      "results": [
+        {"cust_id": 401001, "display_name": "Marcus Vance", "best_lap_time": 1364200},
+        {"cust_id": 401002, "display_name": "Elena Rostova", "best_lap_time": 1365900},
+        {"cust_id": 401003, "display_name": "Devon Brooks", "best_lap_time": 1368400},
+        {"cust_id": 401004, "display_name": "Liam O'Connor", "best_lap_time": 1370100},
+        {"cust_id": 401005, "display_name": "Kenji Sato", "best_lap_time": 1371800},
+        {"cust_id": 401006, "display_name": "Sophia Lindholm", "best_lap_time": 1374900},
+        {"cust_id": 401007, "display_name": "Carlos Mendez", "best_lap_time": 1373100},
+        {"cust_id": 401008, "display_name": "Tyler Holloway", "best_lap_time": 1379200},
+        {"cust_id": 401009, "display_name": "Nadia Al-Mansoor", "best_lap_time": 1376400},
+        {"cust_id": 401010, "display_name": "Jake Patterson", "best_lap_time": 1383100},
+        {"cust_id": 401011, "display_name": "Owen Gallagher", "best_lap_time": 1384500},
+        {"cust_id": 401012, "display_name": "Hannah Chen", "best_lap_time": 1386900},
+        {"cust_id": 401013, "display_name": "Ryan Kowalski", "best_lap_time": 1391200},
+        {"cust_id": 401014, "display_name": "Chloe Bennett", "best_lap_time": 1390400},
+        {"cust_id": 401015, "display_name": "Derek Zimmerman", "best_lap_time": 1394100},
+        {"cust_id": 401016, "display_name": "Samir Patel", "best_lap_time": 1398900},
+        {"cust_id": 401017, "display_name": "Lucas Ferreira", "best_lap_time": 1402500},
+        {"cust_id": 401018, "display_name": "Trevor Walsh", "best_lap_time": 1407200},
+        {"cust_id": 401019, "display_name": "Maya Novak", "best_lap_time": 1411800},
+        {"cust_id": 401020, "display_name": "Brett Harrison", "best_lap_time": 1415400}
+      ]
+    },
+    {
+      "simsession_number": 0,
+      "simsession_type_name": "Race",
+      "results": [
+        {"cust_id": 401002, "display_name": "Elena Rostova", "car_name": "Ferrari 296 GT3", "car_class_name": "GT3 Class", "starting_position": 1, "finish_position": 0, "average_lap": 1377200, "best_lap_time": 1368800, "laps_complete": 26, "incidents": 1, "newi_rating": 3740, "reason_out": "Running"},
+        {"cust_id": 401001, "display_name": "Marcus Vance", "car_name": "Porsche 911 GT3 R (992)", "car_class_name": "GT3 Class", "starting_position": 0, "finish_position": 1, "average_lap": 1377900, "best_lap_time": 1367500, "laps_complete": 26, "incidents": 2, "newi_rating": 3925, "reason_out": "Running"},
+        {"cust_id": 401003, "display_name": "Devon Brooks", "car_name": "BMW M4 GT3", "car_class_name": "GT3 Class", "starting_position": 2, "finish_position": 2, "average_lap": 1380800, "best_lap_time": 1371200, "laps_complete": 26, "incidents": 1, "newi_rating": 3510, "reason_out": "Running"},
+        {"cust_id": 401005, "display_name": "Kenji Sato", "car_name": "Mercedes-AMG GT3 2020", "car_class_name": "GT3 Class", "starting_position": 4, "finish_position": 3, "average_lap": 1383100, "best_lap_time": 1373900, "laps_complete": 26, "incidents": 2, "newi_rating": 3290, "reason_out": "Running"},
+        {"cust_id": 401004, "display_name": "Liam O'Connor", "car_name": "Chevrolet Corvette Z06 GT3.R", "car_class_name": "GT3 Class", "starting_position": 3, "finish_position": 4, "average_lap": 1384400, "best_lap_time": 1374500, "laps_complete": 26, "incidents": 4, "newi_rating": 3360, "reason_out": "Running"},
+        {"cust_id": 401007, "display_name": "Carlos Mendez", "car_name": "Porsche 911 GT3 R (992)", "car_class_name": "GT3 Class", "starting_position": 5, "finish_position": 5, "average_lap": 1386900, "best_lap_time": 1376200, "laps_complete": 26, "incidents": 1, "newi_rating": 2995, "reason_out": "Running"},
+        {"cust_id": 401009, "display_name": "Nadia Al-Mansoor", "car_name": "BMW M4 GT3", "car_class_name": "GT3 Class", "starting_position": 7, "finish_position": 6, "average_lap": 1388500, "best_lap_time": 1378800, "laps_complete": 26, "incidents": 0, "newi_rating": 2765, "reason_out": "Running"},
+        {"cust_id": 401006, "display_name": "Sophia Lindholm", "car_name": "Ford Mustang GT3", "car_class_name": "GT3 Class", "starting_position": 6, "finish_position": 7, "average_lap": 1390200, "best_lap_time": 1379400, "laps_complete": 26, "incidents": 5, "newi_rating": 3080, "reason_out": "Running"},
+        {"cust_id": 401008, "display_name": "Tyler Holloway", "car_name": "Ferrari 296 GT3", "car_class_name": "GT3 Class", "starting_position": 8, "finish_position": 8, "average_lap": 1393900, "best_lap_time": 1382500, "laps_complete": 26, "incidents": 7, "newi_rating": 2785, "reason_out": "Running"},
+        {"cust_id": 401011, "display_name": "Owen Gallagher", "car_name": "Mercedes-AMG GT3 2020", "car_class_name": "GT3 Class", "starting_position": 10, "finish_position": 9, "average_lap": 1395800, "best_lap_time": 1386100, "laps_complete": 26, "incidents": 2, "newi_rating": 2510, "reason_out": "Running"},
+        {"cust_id": 401010, "display_name": "Jake Patterson", "car_name": "Chevrolet Corvette Z06 GT3.R", "car_class_name": "GT3 Class", "starting_position": 9, "finish_position": 10, "average_lap": 1398400, "best_lap_time": 1387900, "laps_complete": 26, "incidents": 6, "newi_rating": 2545, "reason_out": "Running"},
+        {"cust_id": 401012, "display_name": "Hannah Chen", "car_name": "Ford Mustang GT3", "car_class_name": "GT3 Class", "starting_position": 11, "finish_position": 11, "average_lap": 1400200, "best_lap_time": 1389500, "laps_complete": 26, "incidents": 2, "newi_rating": 2410, "reason_out": "Running"},
+        {"cust_id": 401014, "display_name": "Chloe Bennett", "car_name": "Ferrari 296 GT3", "car_class_name": "GT3 Class", "starting_position": 12, "finish_position": 12, "average_lap": 1403400, "best_lap_time": 1393000, "laps_complete": 26, "incidents": 1, "newi_rating": 2205, "reason_out": "Running"},
+        {"cust_id": 401013, "display_name": "Ryan Kowalski", "car_name": "Porsche 911 GT3 R (992)", "car_class_name": "GT3 Class", "starting_position": 13, "finish_position": 13, "average_lap": 1405900, "best_lap_time": 1394500, "laps_complete": 26, "incidents": 5, "newi_rating": 2215, "reason_out": "Running"},
+        {"cust_id": 401015, "display_name": "Derek Zimmerman", "car_name": "BMW M4 GT3", "car_class_name": "GT3 Class", "starting_position": 14, "finish_position": 14, "average_lap": 1408600, "best_lap_time": 1397800, "laps_complete": 26, "incidents": 3, "newi_rating": 2080, "reason_out": "Running"},
+        {"cust_id": 401016, "display_name": "Samir Patel", "car_name": "Chevrolet Corvette Z06 GT3.R", "car_class_name": "GT3 Class", "starting_position": 15, "finish_position": 15, "average_lap": 1412200, "best_lap_time": 1401100, "laps_complete": 25, "incidents": 4, "newi_rating": 1915, "reason_out": "Running"},
+        {"cust_id": 401017, "display_name": "Lucas Ferreira", "car_name": "Mercedes-AMG GT3 2020", "car_class_name": "GT3 Class", "starting_position": 16, "finish_position": 16, "average_lap": 1415800, "best_lap_time": 1405400, "laps_complete": 25, "incidents": 5, "newi_rating": 1805, "reason_out": "Running"},
+        {"cust_id": 401019, "display_name": "Maya Novak", "car_name": "Porsche 911 GT3 R (992)", "car_class_name": "GT3 Class", "starting_position": 18, "finish_position": 17, "average_lap": 1420100, "best_lap_time": 1411000, "laps_complete": 25, "incidents": 2, "newi_rating": 1615, "reason_out": "Running"},
+        {"cust_id": 401018, "display_name": "Trevor Walsh", "car_name": "Ford Mustang GT3", "car_class_name": "GT3 Class", "starting_position": 17, "finish_position": 18, "average_lap": 1424200, "best_lap_time": 1412800, "laps_complete": 25, "incidents": 10, "newi_rating": 1630, "reason_out": "Running"},
+        {"cust_id": 401020, "display_name": "Brett Harrison", "car_name": "Ferrari 296 GT3", "car_class_name": "GT3 Class", "starting_position": 19, "finish_position": 19, "average_lap": 1428900, "best_lap_time": 1417600, "laps_complete": 25, "incidents": 8, "newi_rating": 1435, "reason_out": "Running"}
+      ]
+    }
+  ]
+}

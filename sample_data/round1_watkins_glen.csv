@@ -1,0 +1,26 @@
+Start Time,Track,Series,Hosted Session Name,Subsession ID
+2026-10-05 20:00:00,Watkins Glen International - Boot,EOR GT3 Championship,EOR Round 1 - Watkins Glen 45m,71042188
+
+Fin Pos,Car ID,Car,Car Class ID,Car Class,Cust ID,Name,Start Pos,Car #,Out,Interval,Laps Led,Qualify Time,Average Lap Time,Fastest Lap Time,Laps Comp,Inc,Old iRating,New iRating
+1,159,Dallara P217,2523,LMP2 Class,990101,Guest Prototype A,1,07,Running,-00.000,27,1:32.110,1:33.420,1:32.350,27,1,3900,3920
+2,159,Dallara P217,2523,LMP2 Class,990102,Guest Prototype B,2,08,Running,-04.210,0,1:32.540,1:33.580,1:32.700,27,3,3650,3640
+3,169,Porsche 911 GT3 R (992),2708,GT3 Class,401001,Marcus Vance,3,11,Running,-00.000,25,1:43.820,1:44.610,1:43.990,25,1,3840,3910
+4,173,Ferrari 296 GT3,2708,GT3 Class,401002,Elena Rostova,4,22,Running,-02.415,0,1:44.010,1:44.705,1:44.120,25,0,3620,3675
+5,132,BMW M4 GT3,2708,GT3 Class,401003,Devon Brooks,6,44,Running,-06.180,0,1:44.310,1:44.890,1:44.280,25,2,3410,3460
+6,184,Chevrolet Corvette Z06 GT3.R,2708,GT3 Class,401004,Liam O'Connor,5,03,Running,-08.920,0,1:44.190,1:44.990,1:44.350,25,3,3350,3370
+7,156,Mercedes-AMG GT3 2020,2708,GT3 Class,401005,Kenji Sato,8,88,Running,-12.540,0,1:44.580,1:45.140,1:44.520,25,1,3180,3215
+8,170,Ford Mustang GT3,2708,GT3 Class,401006,Sophia Lindholm,7,17,Running,-15.300,0,1:44.490,1:45.280,1:44.610,25,4,3090,3105
+9,169,Porsche 911 GT3 R (992),2708,GT3 Class,401007,Carlos Mendez,10,27,Running,-19.850,0,1:44.860,1:45.450,1:44.780,25,2,2890,2920
+10,173,Ferrari 296 GT3,2708,GT3 Class,401008,Tyler Holloway,9,51,Running,-22.410,0,1:44.720,1:45.590,1:44.890,25,5,2810,2815
+11,132,BMW M4 GT3,2708,GT3 Class,401009,Nadia Al-Mansoor,12,19,Running,-27.110,0,1:45.120,1:45.780,1:45.050,25,1,2640,2675
+12,184,Chevrolet Corvette Z06 GT3.R,2708,GT3 Class,401010,Jake Patterson,11,64,Running,-31.440,0,1:45.050,1:45.960,1:45.210,25,6,2580,2570
+13,156,Mercedes-AMG GT3 2020,2708,GT3 Class,401011,Owen Gallagher,14,31,Running,-35.820,0,1:45.390,1:46.120,1:45.380,25,2,2420,2450
+14,170,Ford Mustang GT3,2708,GT3 Class,401012,Hannah Chen,13,09,Running,-39.200,0,1:45.310,1:46.290,1:45.510,25,3,2380,2390
+15,169,Porsche 911 GT3 R (992),2708,GT3 Class,401013,Ryan Kowalski,16,72,Running,-44.650,0,1:45.780,1:46.490,1:45.720,25,4,2210,2225
+16,173,Ferrari 296 GT3,2708,GT3 Class,401014,Chloe Bennett,15,14,Running,-49.120,0,1:45.640,1:46.680,1:45.880,25,2,2150,2160
+17,132,BMW M4 GT3,2708,GT3 Class,401015,Derek Zimmerman,20,95,Running,-54.300,0,,1:46.840,1:46.010,25,3,2040,2065
+18,184,Chevrolet Corvette Z06 GT3.R,2708,GT3 Class,401016,Samir Patel,17,42,Running,-1 L,0,1:46.250,1:47.180,1:46.320,24,7,1920,1905
+19,156,Mercedes-AMG GT3 2020,2708,GT3 Class,401017,Lucas Ferreira,18,68,Running,-1 L,0,1:46.510,1:47.420,1:46.550,24,4,1810,1800
+20,170,Ford Mustang GT3,2708,GT3 Class,401018,Trevor Walsh,19,83,Running,-1 L,0,1:46.980,1:47.850,1:46.940,24,9,1690,1660
+21,169,Porsche 911 GT3 R (992),2708,GT3 Class,401019,Maya Novak,21,29,Running,-1 L,0,1:47.340,1:48.190,1:47.250,24,3,1580,1575
+22,173,Ferrari 296 GT3,2708,GT3 Class,401020,Brett Harrison,22,77,Disconnected,-6 L,0,1:47.620,1:48.950,1:47.710,19,12,1490,1440

@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EOR IMSA Distribution — Elbows Out Racing</title>
+  <link rel="icon" type="image/png" href="assets/eor_icon.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="dropOverlay" class="drop-overlay hidden">
+    <div class="drop-overlay-card">
+      <div class="drop-icon">⬇</div>
+      <h2>Drop iRacing Result File</h2>
+      <p>Supports iRacing CSV and JSON exports (Race or Qualifying)</p>
+    </div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <img src="assets/eor_icon.png" alt="Elbows Out Racing" class="brand-logo" />
+        <div class="brand-text">
+          <h1>EOR IMSA Distribution</h1>
+          <span class="brand-sub" id="brandSubtitle">Elbows Out Racing · Benchmark &amp; Power Rankings</span>
+        </div>
+      </div>
+
+      <div class="season-bar">
+        <label for="seasonSelect" class="sr-only">Season</label>
+        <select id="seasonSelect" class="select-input"></select>
+        <button id="btnNewSeason" class="btn btn-ghost btn-sm" title="Create new season">+ Season</button>
+        <button id="btnRenameSeason" class="icon-btn" title="Rename current season">✎</button>
+        <button id="btnDeleteSeason" class="icon-btn icon-btn-danger" title="Delete current season">🗑</button>
+      </div>
+
+      <div class="mode-switch" id="workspaceModeSwitch" role="tablist">
+        <button class="mode-btn mode-gt3 active" data-view="GT3">GT3 <span class="tab-pill" id="pillClassGT3">0</span></button>
+        <button class="mode-btn mode-lmp2" data-view="LMP2">LMP2 <span class="tab-pill" id="pillClassLMP2">0</span></button>
+        <button class="mode-btn mode-gtp" data-view="GTP">GTP <span class="tab-pill" id="pillClassGTP">0</span></button>
+        <button class="mode-btn" data-view="preseason">Pre-Season <span class="tab-pill" id="preseasonTabPill">0</span></button>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="btnImportFile" class="btn btn-primary">
+        <span id="btnImportLabel">+ Import iRacing CSV / JSON</span>
+      </button>
+      <button id="btnLoadSample" class="btn btn-secondary" title="Load sample iRacing data">
+        Load Demo Season
+      </button>
+      <div class="dropdown">
+        <button id="btnExportMenu" class="btn btn-ghost">Export ▾</button>
+        <div id="exportDropdown" class="dropdown-menu hidden">
+          <button data-export="png">Export Power Ranking (.png)</button>
+          <button data-export="html">Export View-Only Webpage — All Seasons (.html)</button>
+          <button data-export="json">Export Web Snapshot — All Seasons (.json)</button>
+          <button data-export="csv">Export Standings (.csv)</button>
+          <button data-export="discord">Copy Discord Roster</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace: Season Distribution -->
+  <div id="seasonWorkspace" class="workspace">
+    <!-- Left Control Rail -->
+    <aside class="control-rail">
+      <!-- Category Weights -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Score Weights</h2>
+          <button id="btnResetConfig" class="btn-link" title="Reset all weights and benchmark settings to defaults">Reset</button>
+        </div>
+
+        <div class="preset-row">
+          <select id="presetSelect" class="select-input select-sm">
+            <option value="">Load weight preset…</option>
+          </select>
+          <button id="btnSavePreset" class="btn btn-ghost btn-xs" title="Save current weights as preset">Save</button>
+        </div>
+
+        <div class="weight-bar" id="weightStackedBar" title="Effective normalized category weights">
+          <div class="wb-seg wb-quali" id="wbQuali" style="width: 25%"></div>
+          <div class="wb-seg wb-finish" id="wbFinish" style="width: 40%"></div>
+          <div class="wb-seg wb-racecraft" id="wbRacecraft" style="width: 25%"></div>
+          <div class="wb-seg wb-irating" id="wbIrating" style="width: 10%"></div>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <span><i class="dot dot-quali"></i> Qualifying Pace</span>
+            <span class="slider-val"><strong id="valWQuali">25</strong> <small id="pctWQuali">(25%)</small></span>
+          </div>
+          <input type="range" id="weight_qualifying" min="0" max="100" step="1" value="25" class="range-quali" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <span><i class="dot dot-finish"></i> Finishing (Pace + Pos)</span>
+            <span class="slider-val"><strong id="valWFinish">40</strong> <small id="pctWFinish">(40%)</small></span>
+          </div>
+          <input type="range" id="weight_finishing" min="0" max="100" step="1" value="40" class="range-finish" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <span><i class="dot dot-racecraft"></i> Racecraft</span>
+            <span class="slider-val"><strong id="valWRacecraft">25</strong> <small id="pctWRacecraft">(25%)</small></span>
+          </div>
+          <input type="range" id="weight_racecraft" min="0" max="100" step="1" value="25" class="range-racecraft" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <span><i class="dot dot-irating"></i> iRating</span>
+            <span class="slider-val"><strong id="valWIrating">10</strong> <small id="pctWIrating">(10%)</small></span>
+          </div>
+          <input type="range" id="weight_irating" min="0" max="100" step="1" value="10" class="range-irating" />
+        </div>
+
+        <details class="accordion">
+          <summary>Sub-Weights &amp; Pace Normalization</summary>
+          <div class="accordion-body">
+            <div class="sub-heading">Finishing Breakdown</div>
+            <div class="slider-group compact">
+              <div class="slider-label">
+                <span>Race Pace % vs Finish Pos</span>
+                <span class="slider-val" id="valFinSplit">65% / 35%</span>
+              </div>
+              <input type="range" id="subweight_race_pace" min="0" max="100" step="5" value="65" />
+            </div>
+
+            <div class="sub-heading">Racecraft Breakdown</div>
+            <div class="slider-group compact">
+              <div class="slider-label">
+                <span>Cleanliness (Inc/Lap)</span>
+                <span class="slider-val" id="valSwInc">55</span>
+              </div>
+              <input type="range" id="subweight_incidents" min="0" max="100" step="5" value="55" />
+            </div>
+            <div class="slider-group compact">
+              <div class="slider-label">
+                <span>Positions Gained / Lost</span>
+                <span class="slider-val" id="valSwDelta">30</span>
+              </div>
+              <input type="range" id="subweight_pos_delta" min="0" max="100" step="5" value="30" />
+            </div>
+            <div class="slider-group compact">
+              <div class="slider-label">
+                <span>Completion &amp; Consistency</span>
+                <span class="slider-val" id="valSwComp">15</span>
+              </div>
+              <input type="range" id="subweight_completion" min="0" max="100" step="5" value="15" />
+            </div>
+
+            <div class="sub-heading">Pace &amp; Incident Thresholds</div>
+            <div class="form-grid-2">
+              <label class="field-label">
+                <span>Quali Ceiling (%)</span>
+                <input type="number" id="quali_pace_ceiling_pct" min="0.5" max="15" step="0.5" value="4.0" class="num-input" />
+              </label>
+              <label class="field-label">
+                <span>Race Pace Ceiling (%)</span>
+                <input type="number" id="race_pace_ceiling_pct" min="0.5" max="15" step="0.5" value="4.5" class="num-input" />
+              </label>
+              <label class="field-label">
+                <span>Max Inc / Lap (50 pts)</span>
+                <input type="number" id="max_incidents_per_lap" min="0.1" max="2.0" step="0.05" value="0.50" class="num-input" />
+              </label>
+              <label class="field-label">
+                <span>Pace Reference</span>
+                <select id="pace_reference_mode" class="select-input select-sm">
+                  <option value="pole">Fastest (Pole)</option>
+                  <option value="top3_avg">Top-3 Average</option>
+                </select>
+              </label>
+            </div>
+
+            <label class="field-label" style="margin-top: 8px;">
+              <span>Missing Qualifying Handling</span>
+              <select id="missing_quali_mode" class="select-input select-sm">
+                <option value="reweight">Re-weight Finish &amp; Racecraft</option>
+                <option value="best_lap_proxy">Use Fastest Race Lap Proxy</option>
+                <option value="penalty">Assign Floor (50) Qualifying Points</option>
+              </select>
+            </label>
+
+            <div class="sub-heading">iRating Normalization</div>
+            <label class="field-label" style="margin-bottom: 8px;">
+              <span>iRating Scaling Mode</span>
+              <select id="irating_mode" class="select-input select-sm">
+                <option value="fixed_range">Fixed Floor → Ceiling</option>
+                <option value="field_relative">Field Relative (Min → Max)</option>
+              </select>
+            </label>
+            <div id="ctrlIratingRange" class="form-grid-2">
+              <label class="field-label">
+                <span>iR Floor (50 pts)</span>
+                <input type="number" id="irating_floor" min="0" max="9000" step="100" value="1000" class="num-input" />
+              </label>
+              <label class="field-label">
+                <span>iR Ceiling (100 pts)</span>
+                <input type="number" id="irating_ceiling" min="500" max="12000" step="100" value="4500" class="num-input" />
+              </label>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- Benchmark Score Settings (GT3 Only) -->
+      <section class="panel" id="benchmarkPanel">
+        <div class="panel-header">
+          <h2>Benchmark Score</h2>
+          <span class="badge badge-amber" id="badgeCutoffLive">80.0 pts</span>
+        </div>
+
+        <div class="segmented" id="goalpostModeButtons">
+          <button data-mode="percentile" class="seg-btn active">Percentile</button>
+          <button data-mode="stddev" class="seg-btn">Mean ± σ</button>
+          <button data-mode="natural_gap" class="seg-btn">Auto Gap</button>
+          <button data-mode="manual" class="seg-btn">Manual</button>
+        </div>
+
+        <div id="gpCtrlPercentile" class="slider-group">
+          <div class="slider-label">
+            <span>Top % → GTD Pro</span>
+            <span class="slider-val"><strong id="valProPct">40%</strong></span>
+          </div>
+          <input type="range" id="pro_percentile_pct" min="10" max="85" step="1" value="40" class="range-amber" />
+        </div>
+
+        <div id="gpCtrlStddev" class="slider-group hidden">
+          <div class="slider-label">
+            <span>Std Dev Offset (k·σ)</span>
+            <span class="slider-val"><strong id="valStdOffset">+0.15σ</strong></span>
+          </div>
+          <input type="range" id="stddev_offset" min="-1.5" max="1.5" step="0.05" value="0.15" class="range-amber" />
+        </div>
+
+        <div id="gpCtrlManual" class="slider-group hidden">
+          <div class="slider-label">
+            <span>Manual Cutoff Score</span>
+            <span class="slider-val"><strong id="valManualCutoff">80.0</strong></span>
+          </div>
+          <input type="range" id="manual_cutoff" min="50" max="98" step="0.5" value="80" class="range-amber" />
+        </div>
+
+        <div id="gpCtrlGap" class="info-note hidden">
+          Finds the optimal 1D 2-cluster performance cliff separating GTD Pro and GTD automatically.
+        </div>
+
+        <div class="slider-group compact">
+          <div class="slider-label">
+            <span>Bubble Zone Margin (± pts)</span>
+            <span class="slider-val"><strong id="valBubbleMargin">±2.5</strong></span>
+          </div>
+          <input type="range" id="bubble_margin" min="0" max="10" step="0.5" value="2.5" />
+        </div>
+
+        <div class="formula-box" id="goalpostExplanation">
+          Import a race session or load the Demo Season to calculate the benchmark score.
+        </div>
+      </section>
+
+      <!-- Multi-Race History Rules -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Season History</h2>
+        </div>
+
+        <label class="field-label">
+          <span>Aggregation Mode</span>
+          <select id="history_mode" class="select-input select-sm">
+            <option value="all">All Included Rounds</option>
+            <option value="rolling">Rolling Last N Rounds</option>
+            <option value="recency_weighted">Recency Weighted (Decay)</option>
+          </select>
+        </label>
+
+        <div id="ctrlRollingWindow" class="slider-group compact hidden" style="margin-top: 8px;">
+          <div class="slider-label">
+            <span>Rolling Window (Rounds)</span>
+            <span class="slider-val"><strong id="valRolling">5</strong></span>
+          </div>
+          <input type="range" id="rolling_window" min="1" max="12" step="1" value="5" />
+        </div>
+
+        <div id="ctrlRecencyDecay" class="slider-group compact hidden" style="margin-top: 8px;">
+          <div class="slider-label">
+            <span>Recency Decay Factor</span>
+            <span class="slider-val"><strong id="valDecay">0.85</strong></span>
+          </div>
+          <input type="range" id="recency_decay" min="0.50" max="0.98" step="0.02" value="0.85" />
+        </div>
+
+        <div class="form-grid-2" style="margin-top: 10px;">
+          <label class="field-label">
+            <span>Drop Worst Races</span>
+            <select id="drop_worst_races" class="select-input select-sm">
+              <option value="0">0 (No Drops)</option>
+              <option value="1">Drop 1 Worst</option>
+              <option value="2">Drop 2 Worst</option>
+            </select>
+          </label>
+          <label class="field-label">
+            <span>Min Races Eligible</span>
+            <input type="number" id="min_races_for_goalpost" min="1" max="10" step="1" value="1" class="num-input" />
+          </label>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Main Right Stage -->
+    <main class="main-stage">
+      <!-- Scope Selector & Power Ranking Bar -->
+      <section class="scope-bar">
+        <div class="scope-bar-left">
+          <span class="scope-label">Race Scope</span>
+          <select id="seasonScopeSelect" class="select-input scope-select">
+            <option value="all">Full Season (All Included Rounds)</option>
+          </select>
+          <span class="panel-hint" id="seasonScopeMeta"></span>
+        </div>
+        <div class="scope-bar-right">
+          <button id="btnOpenPowerRanking" class="btn btn-amber btn-sm">🏆 Power Ranking PNG</button>
+        </div>
+      </section>
+
+      <!-- KPI Summary Cards -->
+      <section class="kpi-strip" id="seasonKpiStrip">
+        <div class="kpi-card kpi-amber" id="kpiCard1">
+          <div class="kpi-label" id="kpiLabel1">Benchmark Score</div>
+          <div class="kpi-value" id="kpiCutoff">--</div>
+          <div class="kpi-sub" id="kpiCutoffSub">Mean -- · σ --</div>
+        </div>
+        <div class="kpi-card kpi-pro" id="kpiCard2">
+          <div class="kpi-label" id="kpiLabel2">GTD Pro</div>
+          <div class="kpi-value" id="kpiProCount">0</div>
+          <div class="kpi-sub" id="kpiProPct">0% of field</div>
+        </div>
+        <div class="kpi-card kpi-gtd" id="kpiCard3">
+          <div class="kpi-label" id="kpiLabel3">GTD</div>
+          <div class="kpi-value" id="kpiGtdCount">0</div>
+          <div class="kpi-sub" id="kpiGtdPct">0% of field</div>
+        </div>
+        <div class="kpi-card kpi-neutral" id="kpiCard4">
+          <div class="kpi-label" id="kpiLabel4">On the Bubble</div>
+          <div class="kpi-value" id="kpiBubbleCount">0</div>
+          <div class="kpi-sub" id="kpiBubbleSub">Within ±2.5 pts</div>
+        </div>
+        <div class="kpi-card kpi-neutral" id="kpiCard5">
+          <div class="kpi-label" id="kpiLabel5">Season Movement</div>
+          <div class="kpi-value" id="kpiMovement">0 / 0</div>
+          <div class="kpi-sub" id="kpiMovementSub">No prior season</div>
+        </div>
+      </section>
+
+      <!-- Charts Row -->
+      <section class="charts-grid">
+        <div class="panel chart-panel chart-main">
+          <div class="panel-header">
+            <div>
+              <h2 id="distChartTitle">Driver Score Distribution &amp; Benchmark Score</h2>
+              <span class="panel-hint" id="distChartHint">Drag the amber benchmark handle to test manual cutoffs · Click any driver node to inspect</span>
+            </div>
+            <div class="chart-legend" id="distChartLegend">
+              <span><i class="dot dot-gtd"></i> GTD</span>
+              <span><i class="dot dot-pro"></i> GTD Pro</span>
+              <span><i class="dot dot-amber"></i> Bubble Zone</span>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap" id="distChartWrap">
+            <svg id="distChartSvg" class="chart-svg"></svg>
+            <div id="chartTooltip" class="chart-tooltip hidden"></div>
+          </div>
+        </div>
+
+        <div class="panel chart-panel chart-trend">
+          <div class="panel-header">
+            <div>
+              <h2 id="trendChartTitle">Benchmark Trend</h2>
+              <span class="panel-hint" id="trendChartHint">Benchmark vs. Field Mean by Round</span>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap" id="trendChartWrap">
+            <svg id="trendChartSvg" class="chart-svg"></svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabs: Standings, League Roster, Imported Sessions -->
+      <section class="panel table-panel">
+        <div class="tabs-bar">
+          <div class="tabs-left">
+            <button class="tab-btn active" data-tab="roster" id="tabBtnPlacement">Driver Placement</button>
+            <button class="tab-btn" data-tab="leagueRoster" id="tabBtnLeagueRoster">League Roster <span class="tab-pill" id="leagueRosterCountPill">0</span></button>
+            <button class="tab-btn" data-tab="sessions">Imported Sessions <span class="tab-pill" id="sessionCountPill">0</span></button>
+          </div>
+
+          <div id="rosterControls" class="roster-controls">
+            <button id="btnInactiveIndicator" class="chip hidden" title="View inactive drivers in League Roster"></button>
+            <input type="search" id="driverSearch" placeholder="Search driver or car…" class="search-input" />
+            <div class="filter-chips gt3-only" id="rosterFilterChips">
+              <button class="chip active" data-filter="all">All</button>
+              <button class="chip chip-pro" data-filter="pro">GTD Pro</button>
+              <button class="chip chip-gtd" data-filter="gtd">GTD</button>
+              <button class="chip chip-amber" data-filter="bubble">Bubble</button>
+              <button class="chip" data-filter="moved">Moved</button>
+              <button class="chip" data-filter="locked">Locked</button>
+            </div>
+          </div>
+
+          <div id="leagueRosterControls" class="roster-controls hidden">
+            <input type="search" id="leagueRosterSearch" placeholder="Search roster…" class="search-input" />
+            <div class="filter-chips gt3-only" id="leagueRosterFilterChips">
+              <button class="chip active" data-filter="all">All</button>
+              <button class="chip chip-pro" data-filter="pro">GTD Pro</button>
+              <button class="chip chip-gtd" data-filter="gtd">GTD</button>
+              <button class="chip" data-filter="unassigned">Unassigned</button>
+              <button class="chip chip-amber" data-filter="mismatch">Mismatches</button>
+              <button class="chip" data-filter="inactive">Inactive</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Driver Placement Tab -->
+        <div id="tabRoster" class="tab-pane active">
+          <div id="emptyState" class="empty-state hidden">
+            <div class="empty-icon">🏁</div>
+            <h3>No Race Sessions Imported Yet</h3>
+            <p>Import an iRacing CSV or JSON result export, drag &amp; drop files anywhere on this window, or load the 3-round Demo Season to explore the benchmark score.</p>
+            <div class="empty-actions">
+              <button id="btnEmptyImport" class="btn btn-primary">+ Import iRacing File</button>
+              <button id="btnEmptySample" class="btn btn-secondary">Load 3-Round Demo Season</button>
+            </div>
+          </div>
+
+          <div class="table-wrap" id="rosterTableWrap">
+            <table class="data-table" id="rosterTable">
+              <thead>
+                <tr>
+                  <th data-sort="rank" class="num">#</th>
+                  <th data-sort="driver_name">Driver</th>
+                  <th data-sort="current_league_class" class="gt3-only">League Roster</th>
+                  <th data-sort="assigned_class" class="gt3-only">Projected Class</th>
+                  <th data-sort="final_score" class="num">Total Score</th>
+                  <th data-sort="delta_to_cutoff" class="num" id="thDeltaCol">Δ Benchmark</th>
+                  <th data-sort="quali_score" class="num">Qualifying</th>
+                  <th data-sort="finishing_score" class="num">Finishing</th>
+                  <th data-sort="racecraft_score" class="num">Racecraft</th>
+                  <th data-sort="irating_score" class="num">iRating</th>
+                  <th data-sort="races_count" class="num">Races</th>
+                  <th class="actions-col"></th>
+                </tr>
+              </thead>
+              <tbody id="rosterTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- League Roster Tab (Manual Current Placement) -->
+        <div id="tabLeagueRoster" class="tab-pane hidden">
+          <div class="league-roster-toolbar">
+            <div class="league-roster-stats" id="leagueRosterStats">
+              <span class="stat-pill stat-pro gt3-only">Pro: <strong id="lrCountPro">0</strong></span>
+              <span class="stat-pill stat-gtd gt3-only">GTD: <strong id="lrCountGtd">0</strong></span>
+              <span class="stat-pill stat-muted gt3-only">Unassigned: <strong id="lrCountUnassigned">0</strong></span>
+              <span class="stat-pill stat-amber gt3-only">Mismatches: <strong id="lrCountMismatch">0</strong></span>
+              <span class="stat-pill stat-muted">Inactive: <strong id="lrCountInactive">0</strong></span>
+            </div>
+            <div class="league-roster-actions">
+              <button id="btnSyncUnassigned" class="btn btn-secondary btn-sm gt3-only" title="Assign only unassigned drivers based on the Benchmark Score">Sync Unassigned from Benchmark</button>
+              <button id="btnSyncAllGoalpost" class="btn btn-ghost btn-sm gt3-only" title="Overwrite all drivers' current league placements with the Benchmark Score">Sync All to Benchmark</button>
+              <button id="btnAddRosterDriver" class="btn btn-primary btn-sm">+ Add Driver</button>
+            </div>
+          </div>
+
+          <div id="leagueRosterEmpty" class="empty-state hidden">
+            <div class="empty-icon">📋</div>
+            <h3>No Drivers in League Roster Yet</h3>
+            <p>Drivers are added here automatically whenever you import an iRacing CSV or JSON race result, or you can add drivers manually.</p>
+            <div class="empty-actions">
+              <button id="btnLrEmptyImport" class="btn btn-primary">+ Import iRacing File</button>
+              <button id="btnLrEmptyAdd" class="btn btn-secondary">+ Add Driver Manually</button>
+            </div>
+          </div>
+
+          <div class="table-wrap" id="leagueRosterTableWrap">
+            <table class="data-table" id="leagueRosterTable">
+              <thead>
+                <tr>
+                  <th>Driver</th>
+                  <th>Distribution Status</th>
+                  <th class="gt3-only">Current League Placement</th>
+                  <th class="gt3-only">Projected Class</th>
+                  <th class="gt3-only">Status vs. Benchmark</th>
+                  <th class="num">Score</th>
+                  <th class="num">Races</th>
+                  <th class="actions-col"></th>
+                </tr>
+              </thead>
+              <tbody id="leagueRosterTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sessions Tab -->
+        <div id="tabSessions" class="tab-pane hidden">
+          <div class="sessions-toolbar">
+            <p class="panel-hint">Uncheck any round to temporarily exclude it from the season calculation. Click a session to edit individual lap times or incident penalties.</p>
+            <button id="btnSessionsImport" class="btn btn-primary btn-sm">+ Import Race / Quali</button>
+          </div>
+          <div id="sessionsList" class="sessions-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Pre-Season Testing Workspace (Pace + iRating Only) -->
+  <div id="preseasonWorkspace" class="workspace hidden">
+    <!-- Left Control Rail: Pre-Season -->
+    <aside class="control-rail">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Testing Weights</h2>
+          <button id="btnResetPreseasonConfig" class="btn-link" title="Reset pre-season weights & goalpost to defaults">Reset</button>
+        </div>
+
+        <p class="info-note" style="margin-bottom: 10px;">
+          Ballpark driver distribution using <strong>Lap Time Pace</strong> and <strong>iRating</strong> only.
+        </p>
+
+        <div class="weight-bar" title="Effective normalized Pre-Season weights">
+          <div class="wb-seg wb-quali" id="psWbPace" style="width: 70%"></div>
+          <div class="wb-seg wb-irating" id="psWbIrating" style="width: 30%"></div>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <span><i class="dot dot-quali"></i> Lap Time Pace</span>
+            <span class="slider-val"><strong id="psValWPace">70</strong> <small id="psPctWPace">(70%)</small></span>
+          </div>
+          <input type="range" id="ps_weight_pace" min="0" max="100" step="1" value="70" class="range-quali" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <span><i class="dot dot-irating"></i> iRating</span>
+            <span class="slider-val"><strong id="psValWIrating">30</strong> <small id="psPctWIrating">(30%)</small></span>
+          </div>
+          <input type="range" id="ps_weight_irating" min="0" max="100" step="1" value="30" class="range-irating" />
+        </div>
+
+        <details class="accordion" open>
+          <summary>Pace &amp; iRating Normalization</summary>
+          <div class="accordion-body">
+            <label class="field-label" style="margin-bottom: 8px;">
+              <span>Lap Time Metric</span>
+              <select id="ps_pace_metric" class="select-input select-sm">
+                <option value="best_lap">Best Lap Time (Hotlap / Practice)</option>
+                <option value="avg_lap">Average Lap Time (Stint Pace)</option>
+                <option value="blended">Blended (50% Best / 50% Avg)</option>
+              </select>
+            </label>
+
+            <div class="form-grid-2">
+              <label class="field-label">
+                <span>Pace Ceiling (%)</span>
+                <input type="number" id="ps_pace_ceiling_pct" min="0.5" max="15" step="0.5" value="4.0" class="num-input" />
+              </label>
+              <label class="field-label">
+                <span>Pace Reference</span>
+                <select id="ps_pace_reference_mode" class="select-input select-sm">
+                  <option value="pole">Fastest Lap</option>
+                  <option value="top3_avg">Top-3 Average</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="sub-heading">iRating Scaling</div>
+            <label class="field-label" style="margin-bottom: 8px;">
+              <span>iRating Mode</span>
+              <select id="ps_irating_mode" class="select-input select-sm">
+                <option value="fixed_range">Fixed Floor → Ceiling</option>
+                <option value="field_relative">Field Relative (Min → Max)</option>
+              </select>
+            </label>
+            <div id="psCtrlIratingRange" class="form-grid-2">
+              <label class="field-label">
+                <span>iR Floor (50 pts)</span>
+                <input type="number" id="ps_irating_floor" min="0" max="9000" step="100" value="1000" class="num-input" />
+              </label>
+              <label class="field-label">
+                <span>iR Ceiling (100 pts)</span>
+                <input type="number" id="ps_irating_ceiling" min="500" max="12000" step="100" value="4500" class="num-input" />
+              </label>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- Pre-Season Benchmark Score -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Pre-Season Benchmark</h2>
+          <span class="badge badge-amber" id="psBadgeCutoffLive">80.0 pts</span>
+        </div>
+
+        <div class="segmented" id="psGoalpostModeButtons">
+          <button data-mode="percentile" class="seg-btn active">Percentile</button>
+          <button data-mode="stddev" class="seg-btn">Mean ± σ</button>
+          <button data-mode="natural_gap" class="seg-btn">Auto Gap</button>
+          <button data-mode="manual" class="seg-btn">Manual</button>
+        </div>
+
+        <div id="psGpCtrlPercentile" class="slider-group">
+          <div class="slider-label">
+            <span>Top % → GTD Pro</span>
+            <span class="slider-val"><strong id="psValProPct">40%</strong></span>
+          </div>
+          <input type="range" id="ps_pro_percentile_pct" min="10" max="85" step="1" value="40" class="range-amber" />
+        </div>
+
+        <div id="psGpCtrlStddev" class="slider-group hidden">
+          <div class="slider-label">
+            <span>Std Dev Offset (k·σ)</span>
+            <span class="slider-val"><strong id="psValStdOffset">+0.15σ</strong></span>
+          </div>
+          <input type="range" id="ps_stddev_offset" min="-1.5" max="1.5" step="0.05" value="0.15" class="range-amber" />
+        </div>
+
+        <div id="psGpCtrlManual" class="slider-group hidden">
+          <div class="slider-label">
+            <span>Manual Cutoff Score</span>
+            <span class="slider-val"><strong id="psValManualCutoff">80.0</strong></span>
+          </div>
+          <input type="range" id="ps_manual_cutoff" min="50" max="98" step="0.5" value="80" class="range-amber" />
+        </div>
+
+        <div id="psGpCtrlGap" class="info-note hidden">
+          Automatically finds the largest performance cliff separating projected GTD Pro and GTD drivers.
+        </div>
+
+        <div class="slider-group compact">
+          <div class="slider-label">
+            <span>Bubble Zone Margin (± pts)</span>
+            <span class="slider-val"><strong id="psValBubbleMargin">±2.5</strong></span>
+          </div>
+          <input type="range" id="ps_bubble_margin" min="0" max="10" step="0.5" value="2.5" />
+        </div>
+
+        <div class="formula-box" id="psGoalpostExplanation">
+          Import a pre-season testing session to estimate initial GTD vs. GTD Pro placement.
+        </div>
+      </section>
+
+      <!-- Pre-Season History Rules -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Testing History</h2>
+        </div>
+
+        <label class="field-label">
+          <span>Aggregation Mode</span>
+          <select id="ps_history_mode" class="select-input select-sm">
+            <option value="all">Average All Test Sessions</option>
+            <option value="best_session">Best Single Test Session</option>
+            <option value="rolling">Rolling Last N Sessions</option>
+          </select>
+        </label>
+
+        <div id="psCtrlRollingWindow" class="slider-group compact hidden" style="margin-top: 8px;">
+          <div class="slider-label">
+            <span>Rolling Window (Sessions)</span>
+            <span class="slider-val"><strong id="psValRolling">5</strong></span>
+          </div>
+          <input type="range" id="ps_rolling_window" min="1" max="12" step="1" value="5" />
+        </div>
+
+        <div class="form-grid-2" style="margin-top: 10px;">
+          <label class="field-label">
+            <span>Drop Worst Tests</span>
+            <select id="ps_drop_worst_sessions" class="select-input select-sm">
+              <option value="0">0 (No Drops)</option>
+              <option value="1">Drop 1 Worst</option>
+              <option value="2">Drop 2 Worst</option>
+            </select>
+          </label>
+          <label class="field-label">
+            <span>Min Tests Eligible</span>
+            <input type="number" id="ps_min_sessions_for_goalpost" min="1" max="10" step="1" value="1" class="num-input" />
+          </label>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Main Right Stage: Pre-Season Testing -->
+    <main class="main-stage">
+      <!-- Pre-Season Scope Selector & Power Ranking Bar -->
+      <section class="scope-bar">
+        <div class="scope-bar-left">
+          <span class="scope-label">Test Scope</span>
+          <select id="psScopeSelect" class="select-input scope-select">
+            <option value="all">All Pre-Season Testing Sessions</option>
+          </select>
+          <span class="panel-hint" id="psScopeMeta"></span>
+        </div>
+        <div class="scope-bar-right">
+          <button id="btnOpenPsPowerRanking" class="btn btn-amber btn-sm">🏆 Power Ranking PNG</button>
+        </div>
+      </section>
+
+      <section class="kpi-strip">
+        <div class="kpi-card kpi-amber">
+          <div class="kpi-label">Benchmark Score</div>
+          <div class="kpi-value" id="psKpiCutoff">--</div>
+          <div class="kpi-sub" id="psKpiCutoffSub">Mean -- · σ --</div>
+        </div>
+        <div class="kpi-card kpi-pro">
+          <div class="kpi-label">Projected GTD Pro</div>
+          <div class="kpi-value" id="psKpiProCount">0</div>
+          <div class="kpi-sub" id="psKpiProPct">0% of field</div>
+        </div>
+        <div class="kpi-card kpi-gtd">
+          <div class="kpi-label">Projected GTD</div>
+          <div class="kpi-value" id="psKpiGtdCount">0</div>
+          <div class="kpi-sub" id="psKpiGtdPct">0% of field</div>
+        </div>
+        <div class="kpi-card kpi-neutral">
+          <div class="kpi-label">On the Bubble</div>
+          <div class="kpi-value" id="psKpiBubbleCount">0</div>
+          <div class="kpi-sub" id="psKpiBubbleSub">Within ±2.5 pts</div>
+        </div>
+        <div class="kpi-card kpi-neutral">
+          <div class="kpi-label">Test Sessions</div>
+          <div class="kpi-value" id="psKpiSessionsCount">0</div>
+          <div class="kpi-sub" id="psKpiSessionsSub">Pace + iRating only</div>
+        </div>
+      </section>
+
+      <section class="charts-grid">
+        <div class="panel chart-panel chart-main">
+          <div class="panel-header">
+            <div>
+              <h2>Pre-Season Distribution &amp; Benchmark Score (Pace + iRating)</h2>
+              <span class="panel-hint">Drag the amber benchmark handle to test initial class splits before Round 1</span>
+            </div>
+            <div class="chart-legend">
+              <span><i class="dot dot-gtd"></i> Projected GTD</span>
+              <span><i class="dot dot-pro"></i> Projected Pro</span>
+              <span><i class="dot dot-amber"></i> Bubble Zone</span>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap" id="psDistChartWrap">
+            <svg id="psDistChartSvg" class="chart-svg"></svg>
+            <div id="psChartTooltip" class="chart-tooltip hidden"></div>
+          </div>
+        </div>
+
+        <div class="panel chart-panel chart-trend">
+          <div class="panel-header">
+            <div>
+              <h2>Testing Benchmark Trend</h2>
+              <span class="panel-hint">Benchmark vs. Field Mean by Test</span>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap" id="psTrendChartWrap">
+            <svg id="psTrendChartSvg" class="chart-svg"></svg>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel table-panel">
+        <div class="tabs-bar">
+          <div class="tabs-left">
+            <button class="ps-tab-btn tab-btn active" data-ps-tab="standings">Pre-Season Ballpark</button>
+            <button class="ps-tab-btn tab-btn" data-ps-tab="sessions">Testing Sessions <span class="tab-pill" id="psSessionCountPill">0</span></button>
+          </div>
+
+          <div id="psStandingsControls" class="roster-controls">
+            <button id="btnPsSyncUnassigned" class="btn btn-secondary btn-xs" title="Seed unassigned drivers in League Roster from these ballpark results">Seed Unassigned Roster</button>
+            <button id="btnPsSyncAll" class="btn btn-ghost btn-xs" title="Set ALL tested drivers' League Roster placement to these ballpark results">Seed All Roster</button>
+            <input type="search" id="psDriverSearch" placeholder="Search driver or car…" class="search-input" />
+            <div class="filter-chips" id="psFilterChips">
+              <button class="chip active" data-filter="all">All</button>
+              <button class="chip chip-pro" data-filter="pro">Projected Pro</button>
+              <button class="chip chip-gtd" data-filter="gtd">Projected GTD</button>
+              <button class="chip chip-amber" data-filter="bubble">Bubble</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="psTabStandings" class="tab-pane active">
+          <div id="psEmptyState" class="empty-state hidden">
+            <div class="empty-icon">⏱</div>
+            <h3>No Pre-Season Testing Sessions Yet</h3>
+            <p>Import an iRacing Practice / Open Test CSV or JSON export to get an early ballpark split based purely on Lap Time Pace and iRating.</p>
+            <div class="empty-actions">
+              <button id="btnPsEmptyImport" class="btn btn-primary">+ Import Testing Session</button>
+              <button id="btnPsEmptySample" class="btn btn-secondary">Load Sample Pre-Season Test</button>
+            </div>
+          </div>
+
+          <div class="table-wrap" id="psTableWrap">
+            <table class="data-table" id="psTable">
+              <thead>
+                <tr>
+                  <th data-ps-sort="rank" class="num">#</th>
+                  <th data-ps-sort="driver_name">Driver</th>
+                  <th data-ps-sort="current_league_class">League Roster</th>
+                  <th data-ps-sort="assigned_class">Projected Class</th>
+                  <th data-ps-sort="final_score" class="num">Ballpark Score</th>
+                  <th data-ps-sort="delta_to_cutoff" class="num">Δ Benchmark</th>
+                  <th data-ps-sort="pace_score" class="num">Pace Score</th>
+                  <th data-ps-sort="irating_score" class="num">iRating Score</th>
+                  <th data-ps-sort="sessions_count" class="num">Tests / Laps</th>
+                  <th class="actions-col"></th>
+                </tr>
+              </thead>
+              <tbody id="psTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="psTabSessions" class="tab-pane hidden">
+          <div class="sessions-toolbar">
+            <p class="panel-hint">Pre-season testing sessions are kept completely separate from official season race rounds.</p>
+            <button id="btnPsSessionsImport" class="btn btn-primary btn-sm">+ Import Testing Session</button>
+          </div>
+          <div id="psSessionsList" class="sessions-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Modal: Import Preview -->
+  <div id="importModal" class="modal hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <h2 id="importModalTitle">Import iRacing Results</h2>
+          <span class="panel-hint" id="importFilename"></span>
+        </div>
+        <button class="icon-btn" data-close-modal="importModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="importWarnings" class="alert-box hidden"></div>
+
+        <div class="form-grid-3">
+          <label class="field-label">
+            <span>Import Action</span>
+            <select id="importModeSelect" class="select-input">
+              <option value="new">Add as Season Race Round</option>
+              <option value="preseason">Add as Pre-Season Testing Session</option>
+              <option value="merge">Merge Qualifying into Existing Round</option>
+            </select>
+          </label>
+          <label class="field-label" id="importMergeTargetWrap" style="display: none;">
+            <span>Target Session</span>
+            <select id="importMergeTarget" class="select-input"></select>
+          </label>
+          <label class="field-label" id="importClassFilterWrap">
+            <span>Class Routing / Filter</span>
+            <select id="importClassFilter" class="select-input"></select>
+          </label>
+        </div>
+
+        <div id="importNewSessionFields" class="form-grid-4" style="margin-top: 12px;">
+          <label class="field-label">
+            <span>Round #</span>
+            <input type="number" id="importRoundNum" min="1" max="99" value="1" class="num-input" />
+          </label>
+          <label class="field-label">
+            <span>Event Name</span>
+            <input type="text" id="importEventName" class="text-input" />
+          </label>
+          <label class="field-label">
+            <span>Track</span>
+            <input type="text" id="importTrackName" class="text-input" />
+          </label>
+          <label class="field-label">
+            <span>Date</span>
+            <input type="text" id="importEventDate" placeholder="YYYY-MM-DD" class="text-input" />
+          </label>
+        </div>
+
+        <div class="preview-summary" id="importPreviewSummary"></div>
+
+        <div class="table-wrap preview-table-wrap">
+          <table class="data-table compact-table">
+            <thead>
+              <tr>
+                <th>Fin</th>
+                <th>Start</th>
+                <th>Driver</th>
+                <th>Class</th>
+                <th>Quali Time</th>
+                <th>Avg Lap</th>
+                <th>Best Lap</th>
+                <th>Laps</th>
+                <th>Inc</th>
+                <th>iRating</th>
+              </tr>
+            </thead>
+            <tbody id="importPreviewTbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close-modal="importModal">Cancel</button>
+        <button id="btnConfirmImport" class="btn btn-primary">Confirm Import</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal / Drawer: Driver Inspector -->
+  <div id="driverModal" class="modal hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <div class="driver-modal-title-row">
+            <h2 id="drvName">Driver Name</h2>
+            <span id="drvClassBadge" class="class-badge">GTD Pro</span>
+            <span id="drvMoveBadge" class="badge hidden"></span>
+          </div>
+          <span class="panel-hint" id="drvMeta">Cust ID · Car · iRating</span>
+        </div>
+        <button class="icon-btn" data-close-modal="driverModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="driver-kpis" id="drvKpis"></div>
+        <div id="drvMovementNote" class="formula-box hidden" style="margin: 0 0 12px;"></div>
+
+        <div class="steward-box">
+          <h3>Steward Placement Controls</h3>
+          <div class="form-grid-3" style="margin-bottom: 10px;">
+            <label class="field-label">
+              <span>Distribution Status</span>
+              <select id="drvActiveStatus" class="select-input">
+                <option value="active">Active (Included in Distribution)</option>
+                <option value="inactive">Inactive (Excluded from Distribution)</option>
+              </select>
+            </label>
+            <label class="field-label gt3-only" id="drvCurrentLeagueClassWrap">
+              <span>Current League Placement (Roster)</span>
+              <select id="drvCurrentLeagueClass" class="select-input">
+                <option value="">Unassigned</option>
+                <option value="GTD Pro">GTD Pro</option>
+                <option value="GTD">GTD</option>
+              </select>
+            </label>
+            <label class="field-label gt3-only" id="drvLockedClassWrap">
+              <span>Projected Class Override / Lock</span>
+              <select id="drvLockedClass" class="select-input">
+                <option value="">Auto (Follow Benchmark Score)</option>
+                <option value="GTD Pro">Lock to GTD Pro</option>
+                <option value="GTD">Lock to GTD</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-grid-2">
+            <label class="field-label">
+              <span>Manual Score Adjustment (± pts)</span>
+              <input type="number" id="drvStewardAdj" step="0.5" min="-30" max="30" value="0" class="num-input" />
+            </label>
+            <label class="field-label">
+              <span>Steward Notes</span>
+              <input type="text" id="drvStewardNotes" placeholder="e.g., Proven alien, incident review…" class="text-input" />
+            </label>
+          </div>
+        </div>
+
+        <h3 style="margin: 16px 0 8px;">Race-by-Race Telemetry History</h3>
+        <div class="table-wrap">
+          <table class="data-table compact-table">
+            <thead>
+              <tr>
+                <th>Rnd</th>
+                <th>Event</th>
+                <th>Start → Fin</th>
+                <th>Quali (% off)</th>
+                <th>Avg Lap (% off)</th>
+                <th>Inc (Inc/L)</th>
+                <th>Q Score</th>
+                <th>F Score</th>
+                <th>RC Score</th>
+                <th>iR Score</th>
+                <th>Race Total</th>
+              </tr>
+            </thead>
+            <tbody id="drvHistoryTbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close-modal="driverModal">Close</button>
+        <button id="btnSaveDriverProfile" class="btn btn-primary">Save Steward Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Session Entry Editor -->
+  <div id="sessionModal" class="modal hidden">
+    <div class="modal-card modal-xl">
+      <div class="modal-header">
+        <div>
+          <h2 id="sessModalTitle">Session Telemetry</h2>
+          <span class="panel-hint" id="sessModalSub">Edit lap times, positions, or incident points after steward reviews</span>
+        </div>
+        <button class="icon-btn" data-close-modal="sessionModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="table-wrap" style="max-height: 460px;">
+          <table class="data-table compact-table">
+            <thead>
+              <tr>
+                <th>Driver</th>
+                <th>Start</th>
+                <th>Fin</th>
+                <th>Quali (M:SS.mmm)</th>
+                <th>Avg Lap</th>
+                <th>Laps</th>
+                <th>Inc</th>
+                <th>iRating</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="sessEntriesTbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close-modal="sessionModal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Discord Export -->
+  <div id="discordModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Discord Roster Announcement</h2>
+        <button class="icon-btn" data-close-modal="discordModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <textarea id="discordTextarea" class="code-textarea" rows="18" readonly></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close-modal="discordModal">Close</button>
+        <button id="btnCopyDiscord" class="btn btn-primary">Copy to Clipboard</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add Driver Manually to League Roster -->
+  <div id="addDriverModal" class="modal hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2>Add Driver to League Roster</h2>
+        <button class="icon-btn" data-close-modal="addDriverModal">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">
+        <label class="field-label">
+          <span>Driver Name *</span>
+          <input type="text" id="addDrvName" placeholder="e.g., Alex Rivera" class="text-input" />
+        </label>
+        <label class="field-label">
+          <span>iRacing Cust ID (optional, recommended for auto-matching imports)</span>
+          <input type="text" id="addDrvCustId" placeholder="e.g., 401025" class="text-input" />
+        </label>
+        <label class="field-label">
+          <span>Current League Placement</span>
+          <select id="addDrvClass" class="select-input">
+            <option value="">Unassigned</option>
+            <option value="GTD Pro">GTD Pro</option>
+            <option value="GTD">GTD</option>
+          </select>
+        </label>
+        <label class="field-label">
+          <span>Steward Notes (optional)</span>
+          <input type="text" id="addDrvNotes" placeholder="e.g., New league applicant" class="text-input" />
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close-modal="addDriverModal">Cancel</button>
+        <button id="btnConfirmAddDriver" class="btn btn-primary">Add Driver</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Power Ranking PNG Studio -->
+  <div id="powerRankingModal" class="modal hidden">
+    <div class="modal-card modal-xl">
+      <div class="modal-header">
+        <div>
+          <h2>Power Ranking Graphic Studio (PNG)</h2>
+          <span class="panel-hint">Pure on-track weights (iRating excluded) · Displays Current Class standings only (2x HiDPI PNG)</span>
+        </div>
+        <button class="icon-btn" data-close-modal="powerRankingModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="pr-controls-grid">
+          <label class="field-label">
+            <span>Ranking Scope</span>
+            <select id="prScopeSelect" class="select-input"></select>
+          </label>
+          <label class="field-label">
+            <span>Graphic Style</span>
+            <select id="prThemeSelect" class="select-input">
+              <option value="eor_imsa">Elbows Out IMSA (Official)</option>
+              <option value="dark">Dark Telemetry</option>
+            </select>
+          </label>
+          <label class="field-label" id="prLayoutWrap">
+            <span>Graphic Layout</span>
+            <select id="prLayoutSelect" class="select-input">
+              <option value="split">Split by Current Class (GTD Pro / GTD)</option>
+              <option value="ladder">Ranked Ladder (Overall)</option>
+            </select>
+          </label>
+          <label class="field-label" id="prColorWrap">
+            <span>Row Colors</span>
+            <select id="prColorSelect" class="select-input">
+              <option value="manufacturer">Manufacturer Colors</option>
+              <option value="class">Class Colors</option>
+            </select>
+          </label>
+          <label class="field-label">
+            <span>Banner Title Override (optional)</span>
+            <input type="text" id="prTitleInput" class="text-input" placeholder="Auto (e.g. GT3 POWER RANKINGS — ROUND 3)" />
+          </label>
+          <label class="field-label" style="justify-content:flex-end;">
+            <span style="display:flex;align-items:center;gap:7px;cursor:pointer;padding:6px 0;color:var(--text);">
+              <input type="checkbox" id="prShowSubScores" checked style="width:15px;height:15px;cursor:pointer;" />
+              Show Sub-Scores
+            </span>
+          </label>
+        </div>
+
+        <div class="pr-preview-wrap">
+          <canvas id="prCanvas" class="pr-canvas"></canvas>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close-modal="powerRankingModal">Close</button>
+        <button id="btnCopyPrPng" class="btn btn-secondary">Copy Image to Clipboard</button>
+        <button id="btnSavePrPng" class="btn btn-primary">Save Power Ranking (.png)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Simple Input Prompt (New Season / Save Preset) -->
+  <div id="promptModal" class="modal hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="promptModalTitle">Enter Name</h2>
+        <button class="icon-btn" data-close-modal="promptModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label">
+          <span id="promptModalLabel">Name</span>
+          <input type="text" id="promptModalInput" class="text-input" />
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close-modal="promptModal">Cancel</button>
+        <button id="btnPromptConfirm" class="btn btn-primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="power_ranking.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
