@@ -1,4 +1,4 @@
-# EOR GTD Distribution
+# EOR Driver Distribution
 
 A standalone Windows desktop application for iRacing leagues to calculate driver placement scores and maintain a **moving goalpost** between **GTD Pro** and **GTD**.
 
