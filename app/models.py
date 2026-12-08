@@ -1,4 +1,4 @@
-"""Data models and default configuration for EOR GTD Distribution."""
+"""Data models and default configuration for GridBalance."""
 
 from __future__ import annotations
 
@@ -59,9 +59,12 @@ class ScoringConfig:
 
     # Moving Goalpost configuration
     goalpost_mode: str = "percentile"  # "percentile" | "stddev" | "natural_gap" | "manual"
-    pro_percentile_pct: float = 40.0  # Top X% of eligible drivers -> GTD Pro
-    stddev_offset: float = 0.15  # Mean + k * StdDev -> GTD Pro threshold
-    manual_cutoff: float = 80.0  # Fixed score cutoff when mode == "manual"
+    pro_percentile_pct: float = 40.0  # Top X% of eligible drivers -> Top Tier (e.g. GTD Pro / LMGT3 Pro / Pro)
+    pro_am_percentile_pct: float = 35.0  # Next Y% -> Middle Tier (Pro-Am) when using 3-tier split
+    stddev_offset: float = 0.15  # Mean + k * StdDev -> Upper Tier threshold
+    stddev_offset_lower: float = -0.50  # Mean + k_low * StdDev -> Lower Tier threshold (3-tier)
+    manual_cutoff: float = 80.0  # Fixed upper score cutoff when mode == "manual"
+    manual_cutoff_lower: float = 70.0  # Fixed lower score cutoff when mode == "manual" (3-tier)
     bubble_margin: float = 2.5  # ±points around goalpost flagged as "On Bubble"
 
     def to_dict(self) -> dict[str, Any]:
@@ -101,8 +104,11 @@ class PreseasonConfig:
     # Moving Goalpost configuration
     goalpost_mode: str = "percentile"  # "percentile" | "stddev" | "natural_gap" | "manual"
     pro_percentile_pct: float = 40.0
+    pro_am_percentile_pct: float = 35.0
     stddev_offset: float = 0.15
+    stddev_offset_lower: float = -0.50
     manual_cutoff: float = 80.0
+    manual_cutoff_lower: float = 70.0
     bubble_margin: float = 2.5
 
     def to_dict(self) -> dict[str, Any]:
@@ -180,8 +186,8 @@ class DriverProfile:
     driver_key: str
     driver_name: str
     cust_id: Optional[str] = None
-    current_league_class: Optional[str] = None  # None (Unassigned) | "GTD Pro" | "GTD"
-    locked_class: Optional[str] = None  # None | "GTD Pro" | "GTD"
+    current_league_class: Optional[str] = None  # None (Unassigned) | series tier name (e.g. "GTD Pro", "Pro-Am", "LMGT3 Am")
+    locked_class: Optional[str] = None  # None | series tier name
     steward_adjustment: float = 0.0  # Optional +/- point tweak by stewards
     steward_notes: str = ""
     active: bool = True  # Inactive drivers are excluded from scoring & goalpost distribution

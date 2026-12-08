@@ -1,10 +1,10 @@
-"""Scoring engine and Moving Goalpost calculator for EOR GTD Distribution."""
+"""Scoring engine and Moving Goalpost calculator for GridBalance."""
 
 from __future__ import annotations
 
 import math
 import statistics
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
 from app.models import (
     DriverProfile,
@@ -13,6 +13,9 @@ from app.models import (
     RaceSession,
     ScoringConfig,
 )
+from app.series import compare_tiers
+
+DEFAULT_TIERS: tuple[str, ...] = ("GTD Pro", "GTD")
 
 
 SCORE_FLOOR: float = 50.0
@@ -328,13 +331,86 @@ def score_session(
     }
 
 
+def _segment_sse(prefix1: list[float], prefix2: list[float], lo: int, hi: int) -> float:
+    """O(1) sum of squared deviations from the mean for slice [lo, hi)."""
+    length = hi - lo
+    if length <= 1:
+        return 0.0
+    s1 = prefix1[hi] - prefix1[lo]
+    s2 = prefix2[hi] - prefix2[lo]
+    return max(0.0, s2 - (s1 * s1) / length)
+
+
+def _classify_score(
+    score: float, goalpost: dict[str, Any], tiers: tuple[str, ...]
+) -> str:
+    """Assign a driver's calculated tier name from the computed goalpost cutoffs."""
+    if len(tiers) == 0:
+        return ""
+    if len(tiers) == 1:
+        return tiers[0]
+    cutoff = float(goalpost["cutoff"])
+    if len(tiers) == 2:
+        return tiers[0] if score >= cutoff else tiers[1]
+    cutoff_lo = goalpost.get("cutoff_lower")
+    c_lo = float(cutoff_lo) if cutoff_lo is not None else cutoff
+    if score >= cutoff:
+        return tiers[0]
+    if score >= c_lo:
+        return tiers[1]
+    return tiers[2]
+
+
+def _delta_and_bubble(
+    score: float,
+    goalpost: dict[str, Any],
+    tiers: tuple[str, ...],
+    bubble_margin: float,
+) -> tuple[float, Optional[float], Optional[float], str, bool]:
+    """Compute delta to nearest benchmark boundary and bubble status."""
+    cutoff = float(goalpost["cutoff"])
+    d_hi = round(score - cutoff, 2)
+    if len(tiers) < 3 or goalpost.get("cutoff_lower") is None:
+        lbl = tiers[0] if tiers else ""
+        return d_hi, d_hi, None, lbl, abs(d_hi) <= bubble_margin
+
+    c_lo = float(goalpost["cutoff_lower"])
+    d_lo = round(score - c_lo, 2)
+    if abs(d_hi) <= abs(d_lo):
+        nearest_delta = d_hi
+        nearest_lbl = f"{tiers[0]}/{tiers[1]}"
+    else:
+        nearest_delta = d_lo
+        nearest_lbl = f"{tiers[1]}/{tiers[2]}"
+    on_bubble = (abs(d_hi) <= bubble_margin) or (abs(d_lo) <= bubble_margin)
+    return nearest_delta, d_hi, d_lo, nearest_lbl, on_bubble
+
+
 def compute_goalpost(
-    eligible_scores: list[float], config: ScoringConfig
+    eligible_scores: list[float],
+    config: ScoringConfig,
+    tiers: Sequence[str] = DEFAULT_TIERS,
 ) -> dict[str, Any]:
-    """Calculate the moving goalpost cutoff score and field distribution stats."""
+    """Calculate the moving goalpost cutoff score(s) and field distribution stats (2-tier or 3-tier)."""
+    tier_tuple = tuple(tiers)
+    is_three_tier = len(tier_tuple) == 3
+
     if not eligible_scores:
+        c_hi = round(_clamp(config.manual_cutoff, SCORE_FLOOR, SCORE_CEILING), 2)
+        c_lo = (
+            round(
+                min(c_hi, _clamp(config.manual_cutoff_lower, SCORE_FLOOR, SCORE_CEILING)),
+                2,
+            )
+            if is_three_tier
+            else None
+        )
         return {
-            "cutoff": round(config.manual_cutoff, 2),
+            "cutoff": c_hi,
+            "cutoff_lower": c_lo,
+            "cutoffs": [c_hi, c_lo] if c_lo is not None else [c_hi],
+            "tiers": list(tier_tuple),
+            "tier_count": len(tier_tuple),
             "mode": config.goalpost_mode,
             "mean": 0.0,
             "median": 0.0,
@@ -342,6 +418,7 @@ def compute_goalpost(
             "min": 0.0,
             "max": 0.0,
             "gap_size": 0.0,
+            "gap_size_lower": 0.0,
             "explanation": "No eligible drivers yet.",
         }
 
@@ -353,71 +430,203 @@ def compute_goalpost(
 
     mode = config.goalpost_mode
     cutoff = config.manual_cutoff
+    cutoff_lower: Optional[float] = None
     gap_size = 0.0
+    gap_size_lower = 0.0
     explanation = ""
 
-    if mode == "manual":
-        cutoff = _clamp(config.manual_cutoff, SCORE_FLOOR, SCORE_CEILING)
-        explanation = f"Manual threshold fixed at {cutoff:.1f} pts."
+    if is_three_tier:
+        t_top, t_mid, t_bot = tier_tuple
+        if mode == "manual":
+            c_hi = _clamp(config.manual_cutoff, SCORE_FLOOR, SCORE_CEILING)
+            c_lo = _clamp(config.manual_cutoff_lower, SCORE_FLOOR, SCORE_CEILING)
+            if c_lo > c_hi:
+                c_hi, c_lo = c_lo, c_hi
+            cutoff, cutoff_lower = c_hi, c_lo
+            explanation = (
+                f"Manual thresholds: {t_top} ≥ {cutoff:.1f} pts · "
+                f"{t_mid} ≥ {cutoff_lower:.1f} pts · {t_bot} < {cutoff_lower:.1f}."
+            )
 
-    elif mode == "stddev":
-        cutoff = _clamp(mean_val + config.stddev_offset * stdev_val, SCORE_FLOOR, SCORE_CEILING)
-        sign = "+" if config.stddev_offset >= 0 else ""
-        explanation = (
-            f"Field mean ({mean_val:.1f}) {sign}{config.stddev_offset:.2f}σ "
-            f"(σ={stdev_val:.1f}) = {cutoff:.2f} pts."
-        )
+        elif mode == "stddev":
+            c_hi = _clamp(
+                mean_val + config.stddev_offset * stdev_val, SCORE_FLOOR, SCORE_CEILING
+            )
+            c_lo = _clamp(
+                mean_val + config.stddev_offset_lower * stdev_val,
+                SCORE_FLOOR,
+                SCORE_CEILING,
+            )
+            if c_lo > c_hi:
+                c_hi, c_lo = c_lo, c_hi
+            cutoff, cutoff_lower = c_hi, c_lo
+            s_hi = "+" if config.stddev_offset >= 0 else ""
+            s_lo = "+" if config.stddev_offset_lower >= 0 else ""
+            explanation = (
+                f"Mean ({mean_val:.1f}, σ={stdev_val:.1f}): "
+                f"{t_top} ({s_hi}{config.stddev_offset:.2f}σ) = {cutoff:.2f} · "
+                f"{t_mid} ({s_lo}{config.stddev_offset_lower:.2f}σ) = {cutoff_lower:.2f}."
+            )
 
-    elif mode == "natural_gap":
-        if n <= 1:
-            cutoff = sorted_desc[0]
-            explanation = "Single driver in pool."
-        else:
-            # 1D 2-Means / Jenks optimal variance-minimizing break
-            sorted_asc = sorted(eligible_scores)
-            min_side = max(1, int(math.floor(n * 0.15)))
-            if min_side * 2 > n:
-                min_side = 1
-            best_sse = float("inf")
-            best_split = n // 2
-            for k in range(min_side, n - min_side + 1):
-                low_grp = sorted_asc[:k]
-                high_grp = sorted_asc[k:]
-                m_low = sum(low_grp) / len(low_grp)
-                m_high = sum(high_grp) / len(high_grp)
-                sse = sum((x - m_low) ** 2 for x in low_grp) + sum(
-                    (x - m_high) ** 2 for x in high_grp
+        elif mode == "natural_gap":
+            if n <= 1:
+                cutoff = sorted_desc[0]
+                cutoff_lower = sorted_desc[0]
+                explanation = "Single driver in pool."
+            elif n == 2:
+                cutoff = (sorted_desc[0] + sorted_desc[1]) / 2.0
+                cutoff_lower = sorted_desc[1]
+                gap_size = sorted_desc[0] - sorted_desc[1]
+                explanation = f"2 drivers in pool -> upper break at {cutoff:.2f}."
+            else:
+                # Exact 1D 3-cluster (Jenks / 3-Means) optimal variance-minimizing splits
+                sorted_asc = sorted(eligible_scores)
+                p1 = [0.0]
+                p2 = [0.0]
+                for v in sorted_asc:
+                    p1.append(p1[-1] + v)
+                    p2.append(p2[-1] + v * v)
+
+                min_grp = max(1, int(math.floor(n * 0.12)))
+                if min_grp * 3 > n:
+                    min_grp = 1
+
+                best_sse = float("inf")
+                best_k1 = max(1, n // 3)
+                best_k2 = max(best_k1 + 1, (2 * n) // 3)
+                for k1 in range(min_grp, n - 2 * min_grp + 1):
+                    sse_bot = _segment_sse(p1, p2, 0, k1)
+                    for k2 in range(k1 + min_grp, n - min_grp + 1):
+                        sse = (
+                            sse_bot
+                            + _segment_sse(p1, p2, k1, k2)
+                            + _segment_sse(p1, p2, k2, n)
+                        )
+                        if sse < best_sse:
+                            best_sse = sse
+                            best_k1 = k1
+                            best_k2 = k2
+
+                lo_left = sorted_asc[best_k1 - 1]
+                lo_right = sorted_asc[best_k1]
+                hi_left = sorted_asc[best_k2 - 1]
+                hi_right = sorted_asc[best_k2]
+                cutoff_lower = (lo_left + lo_right) / 2.0
+                cutoff = (hi_left + hi_right) / 2.0
+                gap_size_lower = lo_right - lo_left
+                gap_size = hi_right - hi_left
+                explanation = (
+                    f"Optimal 3-cluster breaks: {t_top}/{t_mid} at {cutoff:.2f} "
+                    f"(gap {gap_size:.2f}) · {t_mid}/{t_bot} at {cutoff_lower:.2f} "
+                    f"(gap {gap_size_lower:.2f})."
                 )
-                if sse < best_sse:
-                    best_sse = sse
-                    best_split = k
-            low_edge = sorted_asc[best_split - 1]
-            high_edge = sorted_asc[best_split]
-            cutoff = (low_edge + high_edge) / 2.0
-            gap_size = high_edge - low_edge
+
+        else:  # "percentile" (default 3-tier)
+            top_pct = _clamp_raw(config.pro_percentile_pct, 5.0, 85.0)
+            mid_pct = _clamp_raw(config.pro_am_percentile_pct, 5.0, max(5.0, 95.0 - top_pct))
+            if n == 1:
+                cutoff = sorted_desc[0]
+                cutoff_lower = sorted_desc[0]
+                explanation = f"3-tier split (1 eligible driver)."
+            elif n == 2:
+                cutoff = (sorted_desc[0] + sorted_desc[1]) / 2.0
+                cutoff_lower = sorted_desc[1]
+                gap_size = sorted_desc[0] - sorted_desc[1]
+                explanation = f"2 eligible drivers -> {t_top} ≥ {cutoff:.2f}."
+            else:
+                top_cnt = max(1, min(n - 2, int(round(n * (top_pct / 100.0)))))
+                mid_cnt = max(1, min(n - top_cnt - 1, int(round(n * (mid_pct / 100.0)))))
+                bot_cnt = n - top_cnt - mid_cnt
+                top_floor = sorted_desc[top_cnt - 1]
+                mid_ceil = sorted_desc[top_cnt]
+                mid_floor = sorted_desc[top_cnt + mid_cnt - 1]
+                bot_ceil = sorted_desc[top_cnt + mid_cnt]
+                cutoff = (top_floor + mid_ceil) / 2.0
+                cutoff_lower = (mid_floor + bot_ceil) / 2.0
+                gap_size = top_floor - mid_ceil
+                gap_size_lower = mid_floor - bot_ceil
+                explanation = (
+                    f"Top {top_pct:.0f}% ({top_cnt}/{n}) {t_top} ≥ {cutoff:.2f} · "
+                    f"Next {mid_pct:.0f}% ({mid_cnt}/{n}) {t_mid} ≥ {cutoff_lower:.2f} · "
+                    f"{bot_cnt}/{n} {t_bot}."
+                )
+    else:
+        t_top = tier_tuple[0] if len(tier_tuple) >= 1 else "Pro"
+        t_bot = tier_tuple[1] if len(tier_tuple) >= 2 else "Am"
+        if mode == "manual":
+            cutoff = _clamp(config.manual_cutoff, SCORE_FLOOR, SCORE_CEILING)
+            explanation = f"Manual threshold fixed at {cutoff:.1f} pts."
+
+        elif mode == "stddev":
+            cutoff = _clamp(
+                mean_val + config.stddev_offset * stdev_val, SCORE_FLOOR, SCORE_CEILING
+            )
+            sign = "+" if config.stddev_offset >= 0 else ""
             explanation = (
-                f"Optimal 2-cluster break between {low_edge:.2f} and {high_edge:.2f} "
-                f"(gap: {gap_size:.2f} pts)."
+                f"Field mean ({mean_val:.1f}) {sign}{config.stddev_offset:.2f}σ "
+                f"(σ={stdev_val:.1f}) = {cutoff:.2f} pts."
             )
 
-    else:  # "percentile" (default)
-        pro_pct = _clamp(config.pro_percentile_pct, 5.0, 95.0)
-        pro_count = max(1, min(n - 1, int(round(n * (pro_pct / 100.0))))) if n > 1 else 1
-        if n == 1:
-            cutoff = sorted_desc[0]
-            explanation = f"Top {pro_pct:.0f}% split (1 eligible driver)."
-        else:
-            pro_floor = sorted_desc[pro_count - 1]
-            gtd_ceil = sorted_desc[pro_count]
-            cutoff = (pro_floor + gtd_ceil) / 2.0
-            gap_size = pro_floor - gtd_ceil
-            explanation = (
-                f"Top {pro_pct:.0f}% ({pro_count}/{n} eligible) -> cutoff midpoint "
-                f"between {pro_floor:.2f} and {gtd_ceil:.2f}."
-            )
+        elif mode == "natural_gap":
+            if n <= 1:
+                cutoff = sorted_desc[0]
+                explanation = "Single driver in pool."
+            else:
+                # 1D 2-Means / Jenks optimal variance-minimizing break
+                sorted_asc = sorted(eligible_scores)
+                min_side = max(1, int(math.floor(n * 0.15)))
+                if min_side * 2 > n:
+                    min_side = 1
+                best_sse = float("inf")
+                best_split = n // 2
+                for k in range(min_side, n - min_side + 1):
+                    low_grp = sorted_asc[:k]
+                    high_grp = sorted_asc[k:]
+                    m_low = sum(low_grp) / len(low_grp)
+                    m_high = sum(high_grp) / len(high_grp)
+                    sse = sum((x - m_low) ** 2 for x in low_grp) + sum(
+                        (x - m_high) ** 2 for x in high_grp
+                    )
+                    if sse < best_sse:
+                        best_sse = sse
+                        best_split = k
+                low_edge = sorted_asc[best_split - 1]
+                high_edge = sorted_asc[best_split]
+                cutoff = (low_edge + high_edge) / 2.0
+                gap_size = high_edge - low_edge
+                explanation = (
+                    f"Optimal 2-cluster break between {low_edge:.2f} and {high_edge:.2f} "
+                    f"(gap: {gap_size:.2f} pts)."
+                )
 
+        else:  # "percentile" (default)
+            pro_pct = _clamp_raw(config.pro_percentile_pct, 5.0, 95.0)
+            pro_count = (
+                max(1, min(n - 1, int(round(n * (pro_pct / 100.0)))))
+                if n > 1
+                else 1
+            )
+            if n == 1:
+                cutoff = sorted_desc[0]
+                explanation = f"Top {pro_pct:.0f}% split (1 eligible driver)."
+            else:
+                pro_floor = sorted_desc[pro_count - 1]
+                gtd_ceil = sorted_desc[pro_count]
+                cutoff = (pro_floor + gtd_ceil) / 2.0
+                gap_size = pro_floor - gtd_ceil
+                explanation = (
+                    f"Top {pro_pct:.0f}% ({pro_count}/{n} eligible) -> {t_top}/{t_bot} midpoint "
+                    f"between {pro_floor:.2f} and {gtd_ceil:.2f}."
+                )
+
+    c_hi_r = round(cutoff, 2)
+    c_lo_r = round(cutoff_lower, 2) if cutoff_lower is not None else None
     return {
-        "cutoff": round(cutoff, 2),
+        "cutoff": c_hi_r,
+        "cutoff_lower": c_lo_r,
+        "cutoffs": [c_hi_r, c_lo_r] if c_lo_r is not None else [c_hi_r],
+        "tiers": list(tier_tuple),
+        "tier_count": len(tier_tuple),
         "mode": mode,
         "mean": round(mean_val, 2),
         "median": round(median_val, 2),
@@ -425,6 +634,7 @@ def compute_goalpost(
         "min": round(min(sorted_desc), 2),
         "max": round(max(sorted_desc), 2),
         "gap_size": round(gap_size, 2),
+        "gap_size_lower": round(gap_size_lower, 2),
         "explanation": explanation,
     }
 
@@ -548,8 +758,12 @@ def evaluate_season(
     prev_season_eval: Optional[dict[str, Any]] = None,
     prev_season_name: Optional[str] = None,
     prev_season_profiles: Optional[dict[str, DriverProfile]] = None,
+    tiers: Sequence[str] = DEFAULT_TIERS,
 ) -> dict[str, Any]:
     """Run full multi-race scoring, moving goalpost calculation, and season-over-season movement."""
+    tier_tuple = tuple(tiers)
+    has_tiers = len(tier_tuple) >= 2
+
     included_sessions = [s for s in sessions if s.included and s.entries]
     included_sessions.sort(key=lambda s: (s.round_number, s.event_date, s.id or 0))
 
@@ -574,17 +788,20 @@ def evaluate_season(
         eligible = [d["final_score"] for d in agg if not d["provisional"]]
         if not eligible:
             eligible = [d["final_score"] for d in agg]
-        gp = compute_goalpost(eligible, config)
+        gp = compute_goalpost(eligible, config, tiers=tier_tuple)
 
-        pro_cnt = 0
-        gtd_cnt = 0
+        t_counts = {t: 0 for t in tier_tuple}
         for d in agg:
-            calc_cls = "GTD Pro" if d["final_score"] >= gp["cutoff"] else "GTD"
-            eff_cls = d["locked_class"] or calc_cls
-            if eff_cls == "GTD Pro":
-                pro_cnt += 1
-            else:
-                gtd_cnt += 1
+            if not has_tiers:
+                continue
+            calc_cls = _classify_score(d["final_score"], gp, tier_tuple)
+            eff_cls = d["locked_class"] if d["locked_class"] in tier_tuple else calc_cls
+            if eff_cls in t_counts:
+                t_counts[eff_cls] += 1
+
+        pro_cnt = t_counts[tier_tuple[0]] if has_tiers else 0
+        mid_cnt = t_counts[tier_tuple[1]] if len(tier_tuple) == 3 else 0
+        gtd_cnt = t_counts[tier_tuple[-1]] if has_tiers else 0
 
         sess_meta = scored_sessions[i]
         goalpost_history.append(
@@ -593,9 +810,12 @@ def evaluate_season(
                 "event_name": sess_meta["event_name"],
                 "track_name": sess_meta["track_name"],
                 "cutoff": gp["cutoff"],
+                "cutoff_lower": gp["cutoff_lower"],
                 "mean": gp["mean"],
                 "median": gp["median"],
+                "tier_counts": t_counts,
                 "pro_count": pro_cnt,
+                "mid_count": mid_cnt,
                 "gtd_count": gtd_cnt,
             }
         )
@@ -623,37 +843,50 @@ def evaluate_season(
     eligible_scores = [d["final_score"] for d in drivers if not d["provisional"]]
     if not eligible_scores:
         eligible_scores = [d["final_score"] for d in drivers]
-    goalpost = compute_goalpost(eligible_scores, config)
-    cutoff = goalpost["cutoff"]
+    goalpost = compute_goalpost(eligible_scores, config, tiers=tier_tuple)
     bubble_margin = max(0.0, float(config.bubble_margin))
 
-    pro_count = 0
-    gtd_count = 0
+    tier_counts = {t: 0 for t in tier_tuple}
     bubble_count = 0
     promoted_count = 0
     relegated_count = 0
 
     for rank, d in enumerate(drivers, start=1):
         d["rank"] = rank
-        delta_to_cutoff = round(d["final_score"] - cutoff, 2)
+        delta_to_cutoff, d_hi, d_lo, nearest_lbl, on_bubble = _delta_and_bubble(
+            d["final_score"], goalpost, tier_tuple, bubble_margin
+        )
         d["delta_to_cutoff"] = delta_to_cutoff
-        calc_class = "GTD Pro" if d["final_score"] >= cutoff else "GTD"
-        assigned_class = d["locked_class"] or calc_class
+        d["delta_to_upper"] = d_hi
+        d["delta_to_lower"] = d_lo
+        d["nearest_cutoff_label"] = nearest_lbl
+
+        calc_class = _classify_score(d["final_score"], goalpost, tier_tuple) if has_tiers else ""
+        valid_lock = d["locked_class"] if d["locked_class"] in tier_tuple else None
+        assigned_class = valid_lock or calc_class
         d["calculated_class"] = calc_class
         d["assigned_class"] = assigned_class
-        d["is_locked"] = bool(d["locked_class"])
-        d["on_bubble"] = abs(delta_to_cutoff) <= bubble_margin
+        d["is_locked"] = bool(valid_lock)
+        d["on_bubble"] = bool(on_bubble) if has_tiers else False
 
         # Compare manual Current League Placement vs Goalpost Suggested Class
         cur_cls = d.get("current_league_class")
-        if not cur_cls:
-            d["placement_status"] = "unassigned"
-        elif cur_cls == assigned_class:
+        if cur_cls not in tier_tuple:
+            cur_cls = None
+            d["current_league_class"] = None
+
+        if not has_tiers:
             d["placement_status"] = "match"
-        elif cur_cls == "GTD" and assigned_class == "GTD Pro":
-            d["placement_status"] = "promote"
+        elif not cur_cls:
+            d["placement_status"] = "unassigned"
         else:
-            d["placement_status"] = "relegate"
+            cmp_res = compare_tiers(cur_cls, assigned_class, tier_tuple)
+            if cmp_res == "promoted":
+                d["placement_status"] = "promote"
+            elif cmp_res == "relegated":
+                d["placement_status"] = "relegate"
+            else:
+                d["placement_status"] = "match"
 
         # Movement compared to previous season:
         # Prefer Prior Season League Roster -> Current Season League Roster,
@@ -665,25 +898,29 @@ def evaluate_season(
         d["prev_class"] = None
         d["movement_reason"] = ""
 
-        if has_prev_season:
+        if has_prev_season and has_tiers:
             prev_d = prev_by_key.get(dkey)
             prev_prof = (
                 prev_season_profiles.get(dkey)
                 if prev_season_profiles
                 else None
             )
-            prev_roster_cls = (
+            raw_prev_roster = (
                 prev_prof.current_league_class
                 if prev_prof and prev_prof.current_league_class
                 else (prev_d.get("current_league_class") if prev_d else None)
             )
+            prev_roster_cls = raw_prev_roster if raw_prev_roster in tier_tuple else None
             cur_roster_cls = cur_cls
 
             if prev_d is not None:
                 old_score: Optional[float] = prev_d["final_score"]
                 d["prev_score"] = old_score
                 d["score_trend"] = round(d["final_score"] - old_score, 2)
-                old_cls: Optional[str] = prev_roster_cls or prev_d["assigned_class"]
+                prev_assigned = prev_d.get("assigned_class")
+                old_cls: Optional[str] = prev_roster_cls or (
+                    prev_assigned if prev_assigned in tier_tuple else None
+                )
                 old_src = "League Roster" if prev_roster_cls else "Goalpost"
             elif (
                 prev_roster_cls
@@ -710,19 +947,20 @@ def evaluate_season(
                 new_src = "League Roster" if cur_roster_cls else "Goalpost"
                 d["prev_class"] = old_cls
 
-                if old_cls == "GTD" and new_cls == "GTD Pro":
+                cmp_move = compare_tiers(old_cls, new_cls, tier_tuple)
+                if cmp_move == "promoted":
                     d["movement"] = "promoted"
                     promoted_count += 1
                     d["movement_reason"] = (
-                        f"{prev_label}: GTD ({old_src}) "
-                        f"→ {cur_label}: GTD Pro ({new_src})."
+                        f"{prev_label}: {old_cls} ({old_src}) "
+                        f"→ {cur_label}: {new_cls} ({new_src})."
                     )
-                elif old_cls == "GTD Pro" and new_cls == "GTD":
+                elif cmp_move == "relegated":
                     d["movement"] = "relegated"
                     relegated_count += 1
                     d["movement_reason"] = (
-                        f"{prev_label}: GTD Pro ({old_src}) "
-                        f"→ {cur_label}: GTD ({new_src})."
+                        f"{prev_label}: {old_cls} ({old_src}) "
+                        f"→ {cur_label}: {new_cls} ({new_src})."
                     )
                 else:
                     d["movement"] = "stable"
@@ -738,12 +976,14 @@ def evaluate_season(
             d["movement"] = "stable"
             d["score_trend"] = None
 
-        if assigned_class == "GTD Pro":
-            pro_count += 1
-        else:
-            gtd_count += 1
+        if has_tiers and assigned_class in tier_counts:
+            tier_counts[assigned_class] += 1
         if d["on_bubble"]:
             bubble_count += 1
+
+    pro_count = tier_counts[tier_tuple[0]] if has_tiers else 0
+    mid_count = tier_counts[tier_tuple[1]] if len(tier_tuple) == 3 else 0
+    gtd_count = tier_counts[tier_tuple[-1]] if has_tiers else 0
 
     # Normalized display weights
     w_sum = max(
@@ -761,6 +1001,7 @@ def evaluate_season(
     }
 
     return {
+        "tiers": list(tier_tuple),
         "config": config.to_dict(),
         "effective_weights": effective_weights,
         "goalpost": goalpost,
@@ -770,7 +1011,10 @@ def evaluate_season(
             "eligible_drivers": len(eligible_scores),
             "inactive_count": len(inactive_keys),
             "inactive_in_season_count": inactive_in_season_count,
+            "tiers": list(tier_tuple),
+            "tier_counts": tier_counts,
             "pro_count": pro_count,
+            "mid_count": mid_count,
             "gtd_count": gtd_count,
             "bubble_count": bubble_count,
             "promoted_count": promoted_count,
@@ -804,8 +1048,11 @@ def _preseason_as_goalpost_cfg(config: PreseasonConfig) -> ScoringConfig:
     return ScoringConfig(
         goalpost_mode=config.goalpost_mode,
         pro_percentile_pct=config.pro_percentile_pct,
+        pro_am_percentile_pct=config.pro_am_percentile_pct,
         stddev_offset=config.stddev_offset,
+        stddev_offset_lower=config.stddev_offset_lower,
         manual_cutoff=config.manual_cutoff,
+        manual_cutoff_lower=config.manual_cutoff_lower,
         bubble_margin=config.bubble_margin,
     )
 
@@ -1056,8 +1303,11 @@ def evaluate_preseason(
     sessions: list[RaceSession],
     profiles: dict[str, DriverProfile],
     config: PreseasonConfig,
+    *,
+    tiers: Sequence[str] = DEFAULT_TIERS,
 ) -> dict[str, Any]:
     """Run full Pre-Season Testing Pace + iRating distribution and moving goalpost evaluation."""
+    tier_tuple = tuple(tiers) or DEFAULT_TIERS
     included_sessions = [s for s in sessions if s.included and s.entries]
     included_sessions.sort(key=lambda s: (s.round_number, s.event_date, s.id or 0))
 
@@ -1075,14 +1325,15 @@ def evaluate_preseason(
         eligible = [d["final_score"] for d in agg if not d["provisional"]]
         if not eligible:
             eligible = [d["final_score"] for d in agg]
-        gp = compute_goalpost(eligible, gp_cfg)
+        gp = compute_goalpost(eligible, gp_cfg, tiers=tier_tuple)
 
-        pro_cnt = sum(
-            1
-            for d in agg
-            if (d["locked_class"] or ("GTD Pro" if d["final_score"] >= gp["cutoff"] else "GTD"))
-            == "GTD Pro"
-        )
+        t_counts = {t: 0 for t in tier_tuple}
+        for d in agg:
+            calc_cls = _classify_score(d["final_score"], gp, tier_tuple)
+            eff_cls = d["locked_class"] if d["locked_class"] in tier_tuple else calc_cls
+            if eff_cls in t_counts:
+                t_counts[eff_cls] += 1
+
         sess_meta = scored_sessions[i]
         goalpost_history.append(
             {
@@ -1090,10 +1341,13 @@ def evaluate_preseason(
                 "event_name": sess_meta["event_name"],
                 "track_name": sess_meta["track_name"],
                 "cutoff": gp["cutoff"],
+                "cutoff_lower": gp["cutoff_lower"],
                 "mean": gp["mean"],
                 "median": gp["median"],
-                "pro_count": pro_cnt,
-                "gtd_count": len(agg) - pro_cnt,
+                "tier_counts": t_counts,
+                "pro_count": t_counts[tier_tuple[0]],
+                "mid_count": t_counts[tier_tuple[1]] if len(tier_tuple) == 3 else 0,
+                "gtd_count": t_counts[tier_tuple[-1]],
             }
         )
 
@@ -1101,39 +1355,48 @@ def evaluate_preseason(
     eligible_scores = [d["final_score"] for d in drivers if not d["provisional"]]
     if not eligible_scores:
         eligible_scores = [d["final_score"] for d in drivers]
-    goalpost = compute_goalpost(eligible_scores, gp_cfg)
-    cutoff = goalpost["cutoff"]
+    goalpost = compute_goalpost(eligible_scores, gp_cfg, tiers=tier_tuple)
     bubble_margin = max(0.0, float(config.bubble_margin))
 
-    pro_count = 0
-    gtd_count = 0
+    tier_counts = {t: 0 for t in tier_tuple}
     bubble_count = 0
 
     for rank, d in enumerate(drivers, start=1):
         d["rank"] = rank
-        delta = round(d["final_score"] - cutoff, 2)
+        delta, d_hi, d_lo, nearest_lbl, on_bubble = _delta_and_bubble(
+            d["final_score"], goalpost, tier_tuple, bubble_margin
+        )
         d["delta_to_cutoff"] = delta
-        calc_class = "GTD Pro" if d["final_score"] >= cutoff else "GTD"
-        assigned_class = d["locked_class"] or calc_class
+        d["delta_to_upper"] = d_hi
+        d["delta_to_lower"] = d_lo
+        d["nearest_cutoff_label"] = nearest_lbl
+
+        calc_class = _classify_score(d["final_score"], goalpost, tier_tuple)
+        valid_lock = d["locked_class"] if d["locked_class"] in tier_tuple else None
+        assigned_class = valid_lock or calc_class
         d["calculated_class"] = calc_class
         d["assigned_class"] = assigned_class
-        d["is_locked"] = bool(d["locked_class"])
-        d["on_bubble"] = abs(delta) <= bubble_margin
+        d["is_locked"] = bool(valid_lock)
+        d["on_bubble"] = bool(on_bubble)
 
         cur_cls = d.get("current_league_class")
+        if cur_cls not in tier_tuple:
+            cur_cls = None
+            d["current_league_class"] = None
+
         if not cur_cls:
             d["placement_status"] = "unassigned"
-        elif cur_cls == assigned_class:
-            d["placement_status"] = "match"
-        elif cur_cls == "GTD" and assigned_class == "GTD Pro":
-            d["placement_status"] = "promote"
         else:
-            d["placement_status"] = "relegate"
+            cmp_res = compare_tiers(cur_cls, assigned_class, tier_tuple)
+            if cmp_res == "promoted":
+                d["placement_status"] = "promote"
+            elif cmp_res == "relegated":
+                d["placement_status"] = "relegate"
+            else:
+                d["placement_status"] = "match"
 
-        if assigned_class == "GTD Pro":
-            pro_count += 1
-        else:
-            gtd_count += 1
+        if assigned_class in tier_counts:
+            tier_counts[assigned_class] += 1
         if d["on_bubble"]:
             bubble_count += 1
 
@@ -1144,6 +1407,7 @@ def evaluate_preseason(
     }
 
     return {
+        "tiers": list(tier_tuple),
         "config": config.to_dict(),
         "effective_weights": effective_weights,
         "goalpost": goalpost,
@@ -1152,8 +1416,11 @@ def evaluate_preseason(
             "total_drivers": len(drivers),
             "eligible_drivers": len(eligible_scores),
             "inactive_count": len(inactive_keys),
-            "pro_count": pro_count,
-            "gtd_count": gtd_count,
+            "tiers": list(tier_tuple),
+            "tier_counts": tier_counts,
+            "pro_count": tier_counts[tier_tuple[0]],
+            "mid_count": tier_counts[tier_tuple[1]] if len(tier_tuple) == 3 else 0,
+            "gtd_count": tier_counts[tier_tuple[-1]],
             "bubble_count": bubble_count,
             "sessions_included": len(included_sessions),
             "sessions_total": len(sessions),

@@ -1,45 +1,51 @@
-# EOR Driver Distribution
+# GridBalance
 
-A standalone Windows desktop application for iRacing leagues to calculate driver placement scores and maintain a **moving goalpost** between **GTD Pro** and **GTD**.
+A standalone Windows desktop application for iRacing leagues to calculate driver placement scores, maintain **moving benchmark goalposts**, and generate Power Ranking graphics across multiple racing series.
 
-## Features
+## Supported Series (Isolated Database Tables)
 
-- **iRacing CSV & JSON Result Importer**:
-  - Imports official iRacing UI/Legacy CSV exports (with metadata headers) and iRacing Data API / UI JSON exports (automatically handling 0-indexed positions, `1/10,000`th-second lap times, and separate `Open Qualifying` + `Race` simsessions).
-  - Supports **drag-and-drop** anywhere on the window or native Windows file picker.
-  - Multi-class **Car Class Filter** with automatic in-class position re-ranking.
-  - **Qualifying CSV Merge** to attach a separate qualifying export to an existing race round.
-- **Editable Scoring Weights & Sub-Weights**:
-  - Real-time sliders for **Qualifying Pace**, **Finishing** (Race Pace % + Finishing Position), **Racecraft** (Incidents/Lap + Positions Gained/Lost + Completion & Consistency), and **iRating** (Fixed Floor→Ceiling or Field-Relative scaling).
-  - Track-length-normalized pace deficits (`% off Pole` or `% off Top-3 Average`), configurable missing-qualifying handling, and custom saved weight presets.
-- **Interactive Moving Goalpost**:
-  - **Percentile Split** (e.g., Top 40% → GTD Pro), **Mean ± σ**, **Auto Natural Gap** (1D 2-cluster optimal performance break), and **Manual Cutoff** (with an interactive draggable handle directly on the distribution chart).
-  - **Bubble Zone (`± pts`)** highlights borderline drivers, and **Round Movement** tracks promotions (`▲ PRO`) and relegations (`▼ GTD`) across rounds.
-- **Multi-Race Season Tracker, League Roster & Steward Controls**:
-  - All rounds, rolling last-N rounds, or recency-weighted decay; optional drop worst 1–2 races; minimum races eligibility (provisional flag).
-  - **League Roster** tab automatically adds drivers from imported files so you can manually assign each driver's current league placement (`GTD Pro`, `GTD`, or `Unassigned`), flag promotion/relegation mismatches against the moving goalpost, or sync placements in one click.
-  - Persistent SQLite database (`eor_gtd_data.db`), inline session entry editor, driver class locks, manual steward score adjustments, and exports to **CSV**, **JSON**, and **Discord roster format**.
+Switch freely between series from the top bar. Each series stores its seasons, race rounds, entries, driver rosters, scoring weights, presets, and pre-season tests in its own dedicated SQLite tables (`imsa_*`, `wec_*`, `gtwc_*`):
+
+- **IMSA** (`imsa_*` tables)
+  - **GTD / GTD Pro** (`GT3`): 2-tier Benchmark Score splitting the field into **GTD Pro** & **GTD** on the same page
+  - **LMP2**: Rack & Stack Power Rankings
+  - **GTP**: Rack & Stack Power Rankings
+  - **Pre-Season Testing**: Lap Pace + iRating ballpark split (`GTD Pro` / `GTD`)
+- **WEC** (`wec_*` tables)
+  - **GT3**: 2-tier Benchmark Score splitting the field into **LMGT3 Pro** & **LMGT3 Am** on the same page
+  - **GTP**: Rack & Stack Power Rankings (Hypercar / GTP)
+  - **Pre-Season Testing**: Lap Pace + iRating ballpark split (`LMGT3 Pro` / `LMGT3 Am`)
+- **GT World Challenge** (`gtwc_*` tables)
+  - **GT3**: 3-tier Benchmark Score with dual cutoffs splitting the field into **Pro**, **Pro-Am**, and **Am** on the same page (Percentile, Mean ± σ, 3-Cluster Auto Gap, and Manual with two draggable chart handles)
+  - **Pre-Season Testing**: Lap Pace + iRating 3-tier ballpark split (`Pro` / `Pro-Am` / `Am`)
+
+## Key Features
+
+- **iRacing CSV & JSON Result Importer**: Drag-and-drop or native file picker, automatic multi-class routing tailored to the active series, qualifying CSV merge, and inline session entry editing.
+- **Editable Scoring Weights & Sub-Weights**: Real-time sliders for Qualifying Pace, Finishing (Race Pace % + Position), Racecraft (Incidents/Lap + Positions Gained/Lost + Completion & Consistency), and iRating.
+- **Interactive Moving Benchmarks**: Supports 2-tier (1 cutoff) and 3-tier (2 cutoffs) splits, Bubble Zone indicators, Season-over-Season promotion/relegation tracking, steward locks, and point adjustments.
+- **Exports**: 2x HiDPI **Power Ranking PNG Studio** (2-column, 3-column, or Rack & Stack), **Standalone View-Only Webpage (.html)**, **JSON Snapshot**, **CSV**, and **Discord Roster** format.
+- **Legacy Database Migration**: Automatically migrates legacy single-series `eor_gtd_data.db` tables into `imsa_*` if opened with `--db`.
 
 ## Running the App
 
-### Standalone Executable (Recommended)
-Run the packaged Windows executable:
+### Standalone Executable
 ```powershell
-.\dist\EOR_GTD_Distribution.exe
+.\dist\GridBalance.exe
 ```
-The SQLite database (`eor_gtd_data.db`) is saved automatically next to the executable.
+The SQLite database (`gridbalance_data.db`) is saved automatically next to the executable.
 
 ### Run from Python Source
 ```powershell
-.\.venv\Scripts\python.exe main.py
+python main.py
 ```
 
 ## Rebuilding the Standalone `.exe`
 ```powershell
-.\.venv\Scripts\python.exe build_exe.py
+python build_exe.py
 ```
 
 ## Running Tests
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -v
+python -m pytest -v
 ```

@@ -1,4 +1,4 @@
-"""Build script to package EOR GTD Distribution as a standalone Windows .exe."""
+"""Build script to package GridBalance as a standalone Windows .exe."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent
 
 
 def build() -> int:
-    icon_path = ROOT / "ui" / "assets" / "eor_icon.ico"
+    icon_path = ROOT / "ui" / "assets" / "gridbalance_icon.ico"
     cmd = [
         sys.executable,
         "-m",
@@ -20,7 +20,7 @@ def build() -> int:
         "--onefile",
         "--windowed",
         "--name",
-        "EOR_GTD_Distribution",
+        "GridBalance",
     ]
     if icon_path.exists():
         cmd.extend(["--icon", str(icon_path)])

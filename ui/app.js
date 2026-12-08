@@ -1,8 +1,12 @@
-/* EOR GTD Distribution — Interactive Desktop Frontend */
+/* GridBalance — Interactive Multi-Series Desktop Frontend */
 
 const state = {
+  activeSeries: "imsa", // "imsa" | "wec" | "gtwc"
+  seriesMeta: null,
+  seriesList: [],
+  activeClassMeta: null,
   workspace: "season", // "season" | "preseason"
-  activeClass: "GT3", // "GT3" | "LMP2" | "GTP"
+  activeClass: "GT3",
   classCounts: { GT3: 0, LMP2: 0, GTP: 0 },
   seasons: [],
   activeSeason: "Season 1",
@@ -32,19 +36,96 @@ const state = {
   importPreview: null,
   activeDriverKey: null,
   activeSessionId: null,
-  draggingGoalpost: false,
-  draggingPsGoalpost: false,
+  draggingGoalpost: null, // null | "upper" | "lower"
+  draggingPsGoalpost: null, // null | "upper" | "lower"
   promptCallback: null,
 };
 
+function activeTiers() {
+  if (state.activeClassMeta && Array.isArray(state.activeClassMeta.tiers)) {
+    return state.activeClassMeta.tiers;
+  }
+  return state.activeClass === "GT3" ? ["GTD Pro", "GTD"] : [];
+}
+
+function preseasonTiers() {
+  if (state.seriesMeta && Array.isArray(state.seriesMeta.preseason_tiers) && state.seriesMeta.preseason_tiers.length) {
+    return state.seriesMeta.preseason_tiers;
+  }
+  return ["GTD Pro", "GTD"];
+}
+
+function hasBenchmark() {
+  return activeTiers().length >= 2;
+}
+
 function isGt3Class() {
-  return state.activeClass === "GT3";
+  return hasBenchmark();
+}
+
+function tierStyle(tierName, tiers = activeTiers()) {
+  if (!tierName || !tiers.length) {
+    return {
+      role: "unassigned",
+      badgeCls: "class-unassigned",
+      btnCls: "active-unassigned",
+      chipCls: "",
+      dotCls: "",
+      statCls: "stat-muted",
+      color: "#64748b",
+      text: "#94a3b8",
+    };
+  }
+  const idx = tiers.indexOf(tierName);
+  if (idx === 0) {
+    return {
+      role: "top",
+      badgeCls: "class-pro",
+      btnCls: "active-pro",
+      chipCls: "chip-pro",
+      dotCls: "dot-pro",
+      statCls: "stat-pro",
+      color: "#ef4444",
+      text: "#f87171",
+    };
+  }
+  if (tiers.length === 3 && idx === 1) {
+    return {
+      role: "mid",
+      badgeCls: "class-mid",
+      btnCls: "active-mid",
+      chipCls: "chip-mid",
+      dotCls: "dot-mid",
+      statCls: "stat-mid",
+      color: "#3b82f6",
+      text: "#60a5fa",
+    };
+  }
+  return {
+    role: "bottom",
+    badgeCls: "class-gtd",
+    btnCls: "active-gtd",
+    chipCls: "chip-gtd",
+    dotCls: "dot-gtd",
+    statCls: "stat-gtd",
+    color: "#10b981",
+    text: "#34d399",
+  };
 }
 
 function activeClassAccent() {
+  if (state.activeClassMeta && state.activeClassMeta.accent) return state.activeClassMeta.accent;
   if (state.activeClass === "LMP2") return "#3b82f6";
   if (state.activeClass === "GTP") return "#f97316";
   return "#10b981";
+}
+
+function activeSeriesName() {
+  return (state.seriesMeta && state.seriesMeta.name) || "IMSA";
+}
+
+function activeSeriesShort() {
+  return (state.seriesMeta && state.seriesMeta.short_name) || "IMSA";
 }
 
 let previewTimer = null;
@@ -107,16 +188,47 @@ async function initApp() {
   appInitialized = true;
   bindEvents();
   try {
-    const data = await api().get_state(null, state.activeClass);
+    const data = await api().get_state(null, null, null);
     applyFullState(data);
   } catch (err) {
     showToast(`Failed to initialize: ${err}`, "error");
   }
 }
 
+async function switchSeries(seriesId) {
+  if (!seriesId || seriesId === state.activeSeries) return;
+  try {
+    state.workspace = "season";
+    state.seasonScope = "all";
+    state.psScope = "all";
+    state.rosterFilter = "all";
+    state.leagueRosterFilter = "all";
+    state.psFilter = "all";
+    $("seasonWorkspace").classList.remove("hidden");
+    $("preseasonWorkspace").classList.add("hidden");
+    $("btnImportLabel").textContent = "+ Import iRacing CSV / JSON";
+    $("btnLoadSample").textContent = "Load Demo Season";
+    const data = await api().switch_series(seriesId);
+    applyFullState(data);
+    requestAnimationFrame(() => {
+      if (state.evaluation) {
+        renderDistributionChart(getActiveSeasonEval());
+        renderTrendChart(state.evaluation);
+      }
+    });
+  } catch (err) {
+    showToast(`Failed to switch series: ${err}`, "error");
+  }
+}
+
 function applyFullState(data) {
+  const prevSeries = state.activeSeries;
   const prevSeason = state.activeSeason;
   const prevClass = state.activeClass;
+  if (data.active_series) state.activeSeries = data.active_series;
+  if (data.series_meta) state.seriesMeta = data.series_meta;
+  if (data.series_list) state.seriesList = data.series_list;
+  if (data.active_class_meta) state.activeClassMeta = data.active_class_meta;
   state.seasons = data.seasons || [];
   state.activeSeason = data.active_season;
   if (data.active_class) state.activeClass = data.active_class;
@@ -134,16 +246,26 @@ function applyFullState(data) {
     state.preseasonConfig = { ...data.preseason_evaluation.config };
   }
 
-  // Reset scope to "all" if switching seasons/classes or if selected session was deleted
+  // Reset scope & filters if switching series/seasons/classes or if selected session was deleted
   if (
+    prevSeries !== state.activeSeries ||
     prevSeason !== state.activeSeason ||
     prevClass !== state.activeClass ||
     (state.seasonScope !== "all" && !state.sessionEvaluations[state.seasonScope])
   ) {
     state.seasonScope = "all";
   }
-  if (prevSeason !== state.activeSeason || (state.psScope !== "all" && !state.preseasonSessionEvaluations[state.psScope])) {
+  if (
+    prevSeries !== state.activeSeries ||
+    prevSeason !== state.activeSeason ||
+    (state.psScope !== "all" && !state.preseasonSessionEvaluations[state.psScope])
+  ) {
     state.psScope = "all";
+  }
+  if (prevSeries !== state.activeSeries || prevClass !== state.activeClass) {
+    state.rosterFilter = "all";
+    state.leagueRosterFilter = "all";
+    state.psFilter = "all";
   }
 
   syncClassChrome();
@@ -168,51 +290,228 @@ function applyFullState(data) {
   }
 }
 
+function renderDynamicFilterChips() {
+  const tiers = activeTiers();
+  const psTiers = preseasonTiers();
+
+  // Season Driver Placement filter chips
+  const rWrap = $("rosterFilterChips");
+  if (rWrap) {
+    const rChips = [
+      `<button class="chip ${state.rosterFilter === "all" ? "active" : ""}" data-filter="all">All</button>`,
+      ...tiers.map((t) => {
+        const st = tierStyle(t, tiers);
+        const fval = `tier:${t}`;
+        return `<button class="chip ${st.chipCls} ${state.rosterFilter === fval ? "active" : ""}" data-filter="${escapeHtml(fval)}">${escapeHtml(t)}</button>`;
+      }),
+      `<button class="chip chip-amber ${state.rosterFilter === "bubble" ? "active" : ""}" data-filter="bubble">Bubble</button>`,
+      `<button class="chip ${state.rosterFilter === "moved" ? "active" : ""}" data-filter="moved">Moved</button>`,
+      `<button class="chip ${state.rosterFilter === "locked" ? "active" : ""}" data-filter="locked">Locked</button>`,
+    ];
+    rWrap.innerHTML = rChips.join("");
+    rWrap.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        rWrap.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        state.rosterFilter = chip.dataset.filter;
+        renderRosterTable(getActiveSeasonEval());
+      });
+    });
+  }
+
+  // League Roster filter chips
+  const lrWrap = $("leagueRosterFilterChips");
+  if (lrWrap) {
+    const lrChips = [
+      `<button class="chip ${state.leagueRosterFilter === "all" ? "active" : ""}" data-filter="all">All</button>`,
+      ...tiers.map((t) => {
+        const st = tierStyle(t, tiers);
+        const fval = `tier:${t}`;
+        return `<button class="chip ${st.chipCls} ${state.leagueRosterFilter === fval ? "active" : ""}" data-filter="${escapeHtml(fval)}">${escapeHtml(t)}</button>`;
+      }),
+      `<button class="chip ${state.leagueRosterFilter === "unassigned" ? "active" : ""}" data-filter="unassigned">Unassigned</button>`,
+      `<button class="chip chip-amber ${state.leagueRosterFilter === "mismatch" ? "active" : ""}" data-filter="mismatch">Mismatches</button>`,
+      `<button class="chip ${state.leagueRosterFilter === "inactive" ? "active" : ""}" data-filter="inactive">Inactive</button>`,
+    ];
+    lrWrap.innerHTML = lrChips.join("");
+    lrWrap.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        lrWrap.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        state.leagueRosterFilter = chip.dataset.filter;
+        renderLeagueRosterTab();
+      });
+    });
+  }
+
+  // Pre-Season filter chips
+  const psWrap = $("psFilterChips");
+  if (psWrap) {
+    const psChips = [
+      `<button class="chip ${state.psFilter === "all" ? "active" : ""}" data-filter="all">All</button>`,
+      ...psTiers.map((t) => {
+        const st = tierStyle(t, psTiers);
+        const fval = `tier:${t}`;
+        return `<button class="chip ${st.chipCls} ${state.psFilter === fval ? "active" : ""}" data-filter="${escapeHtml(fval)}">Projected ${escapeHtml(t)}</button>`;
+      }),
+      `<button class="chip chip-amber ${state.psFilter === "bubble" ? "active" : ""}" data-filter="bubble">Bubble</button>`,
+    ];
+    psWrap.innerHTML = psChips.join("");
+    psWrap.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        psWrap.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        state.psFilter = chip.dataset.filter;
+        renderPreseasonTable(getActivePreseasonEval());
+      });
+    });
+  }
+
+  // Dynamic tier <select> options in Driver Inspector and Add Driver Modal
+  const tierOptsHtml = (emptyLabel) =>
+    `<option value="">${escapeHtml(emptyLabel)}</option>` +
+    tiers.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+  const lockOptsHtml = () =>
+    `<option value="">Auto (Follow Benchmark Score)</option>` +
+    tiers.map((t) => `<option value="${escapeHtml(t)}">Lock to ${escapeHtml(t)}</option>`).join("");
+
+  if ($("drvCurrentLeagueClass")) $("drvCurrentLeagueClass").innerHTML = tierOptsHtml("Unassigned");
+  if ($("drvLockedClass")) $("drvLockedClass").innerHTML = lockOptsHtml();
+  if ($("addDrvClass")) $("addDrvClass").innerHTML = tierOptsHtml("Unassigned");
+}
+
 function syncClassChrome() {
-  const gt3 = isGt3Class();
+  const tiered = hasBenchmark();
+  const tiers = activeTiers();
+  const psTiers = preseasonTiers();
   const cls = state.activeClass;
   const counts = state.classCounts || {};
+  const sName = activeSeriesName();
+  const sShort = activeSeriesShort();
 
-  if ($("pillClassGT3")) $("pillClassGT3").textContent = String(counts.GT3 ?? 0);
-  if ($("pillClassLMP2")) $("pillClassLMP2").textContent = String(counts.LMP2 ?? 0);
-  if ($("pillClassGTP")) $("pillClassGTP").textContent = String(counts.GTP ?? 0);
+  // Series theme class & header branding
+  document.body.classList.remove("series-imsa", "series-wec", "series-gtwc");
+  document.body.classList.add(`series-${state.activeSeries}`);
+  document.title = `GridBalance — ${sName}`;
+  if ($("brandTitle")) $("brandTitle").textContent = `GridBalance — ${sName}`;
+  if ($("brandEmblem")) $("brandEmblem").textContent = sShort;
 
-  const activeView = state.workspace === "preseason" ? "preseason" : cls;
-  document.querySelectorAll("#workspaceModeSwitch .mode-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.view === activeView);
+  document.querySelectorAll("#seriesSwitch .series-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.series === state.activeSeries);
   });
 
-  document.body.classList.toggle("rack-stack-mode", !gt3 && state.workspace === "season");
-  $("benchmarkPanel").classList.toggle("hidden", !gt3);
-  $("kpiCard5").classList.toggle("hidden", !gt3);
-  $("distChartLegend").classList.toggle("hidden", !gt3);
+  // Dynamic class switcher buttons from active series metadata
+  const modeSwitch = $("workspaceModeSwitch");
+  if (modeSwitch && state.seriesMeta && Array.isArray(state.seriesMeta.classes)) {
+    const activeView = state.workspace === "preseason" ? "preseason" : cls;
+    const clsBtns = state.seriesMeta.classes.map((c) => {
+      const cnt = counts[c.id] ?? 0;
+      const modeCls = `mode-${c.id.toLowerCase()}`;
+      return `<button class="mode-btn ${modeCls} ${activeView === c.id ? "active" : ""}" data-view="${escapeHtml(c.id)}">${escapeHtml(c.display_name)} <span class="tab-pill">${cnt}</span></button>`;
+    });
+    clsBtns.push(
+      `<button class="mode-btn ${activeView === "preseason" ? "active" : ""}" data-view="preseason">Pre-Season <span class="tab-pill" id="preseasonTabPill">${state.preseasonSessions.length}</span></button>`
+    );
+    modeSwitch.innerHTML = clsBtns.join("");
+    modeSwitch.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchView(btn.dataset.view));
+    });
+  }
 
+  document.body.classList.toggle("rack-stack-mode", !tiered && state.workspace === "season");
+  $("benchmarkPanel").classList.toggle("hidden", !tiered);
+  $("kpiCard5").classList.toggle("hidden", !tiered);
+  $("kpiCardMid").classList.toggle("hidden", !(tiered && tiers.length === 3));
+  $("seasonKpiStrip").classList.toggle("kpi-6", tiered && tiers.length === 3);
+
+  $("psKpiCardMid").classList.toggle("hidden", psTiers.length !== 3);
+  $("psKpiStrip").classList.toggle("kpi-6", psTiers.length === 3);
+
+  // Chart legends
+  $("distChartLegend").classList.toggle("hidden", !tiered);
+  if (tiered) {
+    const legItems = [...tiers].reverse().map((t) => {
+      const st = tierStyle(t, tiers);
+      return `<span><i class="dot ${st.dotCls}"></i> ${escapeHtml(t)}</span>`;
+    });
+    legItems.push(`<span><i class="dot dot-amber"></i> Bubble Zone</span>`);
+    $("distChartLegend").innerHTML = legItems.join("");
+  }
+  if ($("psDistChartLegend")) {
+    const psLeg = [...psTiers].reverse().map((t) => {
+      const st = tierStyle(t, psTiers);
+      return `<span><i class="dot ${st.dotCls}"></i> Projected ${escapeHtml(t)}</span>`;
+    });
+    psLeg.push(`<span><i class="dot dot-amber"></i> Bubble Zone</span>`);
+    $("psDistChartLegend").innerHTML = psLeg.join("");
+  }
+
+  // Benchmark panel dynamic labels
+  if (tiered) {
+    $("benchmarkPanelTitle").textContent = tiers.length === 3 ? "3-Tier Benchmarks" : "Benchmark Score";
+    $("lblProPct").textContent = `Top % → ${tiers[0]}`;
+    if (tiers.length === 3) {
+      $("lblProAmPct").textContent = `Next % → ${tiers[1]}`;
+      $("lblStdUpper").textContent = `${tiers[0]} Cutoff (k₁·σ)`;
+      $("lblStdLower").textContent = `${tiers[1]} Cutoff (k₂·σ)`;
+      $("lblManualUpper").textContent = `${tiers[0]} Cutoff Score`;
+      $("lblManualLower").textContent = `${tiers[1]} Cutoff Score`;
+      $("gpCtrlGap").textContent = `Finds the optimal 1D 3-cluster performance breaks separating ${tiers.join(", ")} automatically.`;
+    } else {
+      $("lblStdUpper").textContent = "Std Dev Offset (k·σ)";
+      $("lblManualUpper").textContent = "Manual Cutoff Score";
+      $("gpCtrlGap").textContent = `Finds the optimal 1D 2-cluster performance cliff separating ${tiers[0]} and ${tiers[1]} automatically.`;
+    }
+  }
+
+  // Pre-Season benchmark dynamic labels
+  $("psLblProPct").textContent = `Top % → ${psTiers[0]}`;
+  if (psTiers.length === 3) {
+    $("psLblProAmPct").textContent = `Next % → ${psTiers[1]}`;
+    $("psLblStdUpper").textContent = `${psTiers[0]} Cutoff (k₁·σ)`;
+    $("psLblStdLower").textContent = `${psTiers[1]} Cutoff (k₂·σ)`;
+    $("psLblManualUpper").textContent = `${psTiers[0]} Cutoff Score`;
+    $("psLblManualLower").textContent = `${psTiers[1]} Cutoff Score`;
+    $("psGpCtrlGap").textContent = `Automatically finds the optimal 3-cluster breaks separating ${psTiers.join(", ")}.`;
+  } else {
+    $("psLblStdUpper").textContent = "Std Dev Offset (k·σ)";
+    $("psLblManualUpper").textContent = "Manual Cutoff Score";
+    $("psGpCtrlGap").textContent = `Automatically finds the largest performance cliff separating projected ${psTiers[0]} and ${psTiers[1]}.`;
+  }
+
+  const classLabel = (state.activeClassMeta && state.activeClassMeta.short_label) || cls;
   $("brandSubtitle").textContent =
     state.workspace === "preseason"
-      ? "Elbows Out Racing · Pre-Season Testing Ballpark"
-      : gt3
-        ? "Elbows Out Racing · Benchmark & Power Rankings"
-        : `Elbows Out Racing · ${cls} Rack & Stack Power Rankings`;
+      ? `${sName} · Pre-Season Testing (${psTiers.join(" / ")})`
+      : tiered
+        ? `${sName} · ${classLabel} Benchmarks & Power Rankings`
+        : `${sName} · ${cls} Rack & Stack Power Rankings`;
 
-  $("distChartTitle").textContent = gt3
-    ? "Driver Score Distribution & Benchmark Score"
+  $("distChartTitle").textContent = tiered
+    ? `Driver Score Distribution & ${tiers.length === 3 ? "Benchmarks" : "Benchmark Score"}`
     : `${cls} Score Distribution (Rack & Stack)`;
-  $("distChartHint").textContent = gt3
-    ? "Drag the amber benchmark handle to test manual cutoffs · Click any driver node to inspect"
+  $("distChartHint").textContent = tiered
+    ? tiers.length === 3
+      ? "Drag either benchmark handle to test manual 3-tier cutoffs · Click any driver node to inspect"
+      : "Drag the amber benchmark handle to test manual cutoffs · Click any driver node to inspect"
     : `Pure ${cls} rack-and-stack power distribution · Click any driver node to inspect`;
-  $("trendChartTitle").textContent = gt3 ? "Benchmark Trend" : `${cls} Field Mean Trend`;
-  $("trendChartHint").textContent = gt3
-    ? "Benchmark vs. Field Mean by Round"
+  $("trendChartTitle").textContent = tiered ? "Benchmark Trend" : `${cls} Field Mean Trend`;
+  $("trendChartHint").textContent = tiered
+    ? tiers.length === 3
+      ? `${tiers[0]} / ${tiers[1]} Benchmarks vs. Field Mean by Round`
+      : "Benchmark vs. Field Mean by Round"
     : "Average Field Score by Round";
 
-  $("tabBtnPlacement").textContent = gt3 ? "Driver Placement" : `${cls} Rack & Stack`;
-  $("tabBtnLeagueRoster").innerHTML = `${gt3 ? "League Roster" : `${cls} Roster`} <span class="tab-pill" id="leagueRosterCountPill">${(state.roster || []).length}</span>`;
-  $("thDeltaCol").textContent = gt3 ? "Δ Benchmark" : "Gap to #1";
+  $("tabBtnPlacement").textContent = tiered ? "Driver Placement" : `${cls} Rack & Stack`;
+  $("tabBtnLeagueRoster").innerHTML = `${tiered ? "League Roster" : `${cls} Roster`} <span class="tab-pill" id="leagueRosterCountPill">${(state.roster || []).length}</span>`;
+  $("thDeltaCol").textContent = tiered ? "Δ Benchmark" : "Gap to #1";
 
-  if (!gt3) {
+  if (!tiered) {
     state.rosterFilter = "all";
     state.leagueRosterFilter = "all";
   }
+
+  renderDynamicFilterChips();
 }
 
 function getActiveSeasonEval() {
@@ -339,23 +638,44 @@ function syncControlsFromConfig(cfg) {
   $("ctrlIratingRange").classList.toggle("hidden", irMode !== "fixed_range");
 
   // Goalpost controls
+  const tiers = activeTiers();
+  const isThree = tiers.length === 3;
   document.querySelectorAll("#goalpostModeButtons .seg-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.mode === cfg.goalpost_mode);
   });
   $("gpCtrlPercentile").classList.toggle("hidden", cfg.goalpost_mode !== "percentile");
+  $("gpCtrlPercentileLower").classList.toggle("hidden", !(isThree && cfg.goalpost_mode === "percentile"));
   $("gpCtrlStddev").classList.toggle("hidden", cfg.goalpost_mode !== "stddev");
+  $("gpCtrlStddevLower").classList.toggle("hidden", !(isThree && cfg.goalpost_mode === "stddev"));
   $("gpCtrlManual").classList.toggle("hidden", cfg.goalpost_mode !== "manual");
+  $("gpCtrlManualLower").classList.toggle("hidden", !(isThree && cfg.goalpost_mode === "manual"));
   $("gpCtrlGap").classList.toggle("hidden", cfg.goalpost_mode !== "natural_gap");
 
-  $("pro_percentile_pct").value = cfg.pro_percentile_pct;
-  $("valProPct").textContent = `${Number(cfg.pro_percentile_pct).toFixed(0)}%`;
+  const proPct = Number(cfg.pro_percentile_pct ?? 40);
+  const proAmPct = Number(cfg.pro_am_percentile_pct ?? 35);
+  $("pro_percentile_pct").value = proPct;
+  $("valProPct").textContent = `${proPct.toFixed(0)}%`;
+  $("pro_am_percentile_pct").value = proAmPct;
+  $("valProAmPct").textContent = `${proAmPct.toFixed(0)}%`;
+  if (isThree) {
+    const rem = Math.max(5, Math.round(100 - proPct - proAmPct));
+    $("lblRemainingPct").textContent = `(${tiers[2]}: ${rem}%)`;
+  }
 
   $("stddev_offset").value = cfg.stddev_offset;
   const sd = Number(cfg.stddev_offset);
   $("valStdOffset").textContent = `${sd >= 0 ? "+" : ""}${sd.toFixed(2)}σ`;
 
+  const sdLo = Number(cfg.stddev_offset_lower ?? -0.5);
+  $("stddev_offset_lower").value = sdLo;
+  $("valStdOffsetLower").textContent = `${sdLo >= 0 ? "+" : ""}${sdLo.toFixed(2)}σ`;
+
   $("manual_cutoff").value = cfg.manual_cutoff;
   $("valManualCutoff").textContent = Number(cfg.manual_cutoff).toFixed(1);
+
+  const mcLo = Number(cfg.manual_cutoff_lower ?? 70);
+  $("manual_cutoff_lower").value = mcLo;
+  $("valManualCutoffLower").textContent = mcLo.toFixed(1);
 
   $("bubble_margin").value = cfg.bubble_margin;
   $("valBubbleMargin").textContent = `±${Number(cfg.bubble_margin).toFixed(1)}`;
@@ -423,8 +743,11 @@ function readConfigFromControls() {
     irating_floor: Number($("irating_floor").value) || 0,
     irating_ceiling: Number($("irating_ceiling").value) || 4500,
     pro_percentile_pct: Number($("pro_percentile_pct").value),
+    pro_am_percentile_pct: Number($("pro_am_percentile_pct").value),
     stddev_offset: Number($("stddev_offset").value),
+    stddev_offset_lower: Number($("stddev_offset_lower").value),
     manual_cutoff: Number($("manual_cutoff").value),
+    manual_cutoff_lower: Number($("manual_cutoff_lower").value),
     bubble_margin: Number($("bubble_margin").value),
     history_mode: $("history_mode").value,
     rolling_window: Number($("rolling_window").value),
@@ -440,7 +763,12 @@ function scheduleConfigPreview() {
   clearTimeout(previewTimer);
   previewTimer = setTimeout(async () => {
     try {
-      const res = await api().preview_config(state.activeSeason, state.config, state.activeClass);
+      const res = await api().preview_config(
+        state.activeSeason,
+        state.config,
+        state.activeClass,
+        state.activeSeries
+      );
       state.evaluation = res.evaluation;
       if (res.session_evaluations) state.sessionEvaluations = res.session_evaluations;
       if (res.roster) state.roster = res.roster;
@@ -457,7 +785,12 @@ async function commitConfigSave() {
   state.config = readConfigFromControls();
   syncControlsFromConfig(state.config);
   try {
-    const res = await api().save_config(state.activeSeason, state.config, state.activeClass);
+    const res = await api().save_config(
+      state.activeSeason,
+      state.config,
+      state.activeClass,
+      state.activeSeries
+    );
     state.evaluation = res.evaluation;
     if (res.session_evaluations) state.sessionEvaluations = res.session_evaluations;
     if (res.roster) state.roster = res.roster;
@@ -474,33 +807,61 @@ function renderEvaluation(ev) {
   if (!ev) return;
   const gp = ev.goalpost;
   const sum = ev.summary;
-  const gt3 = isGt3Class();
+  const tiers = activeTiers();
+  const tiered = tiers.length >= 2;
+  const isThree = tiers.length === 3 && gp.cutoff_lower !== null && gp.cutoff_lower !== undefined;
   const drivers = ev.drivers || [];
 
-  $("badgeCutoffLive").textContent = `${gp.cutoff.toFixed(1)} pts`;
+  $("badgeCutoffLive").textContent = isThree
+    ? `${tiers[0]}: ${gp.cutoff.toFixed(1)}`
+    : `${gp.cutoff.toFixed(1)} pts`;
+  $("badgeCutoffLowerLive").classList.toggle("hidden", !isThree);
+  if (isThree) {
+    $("badgeCutoffLowerLive").textContent = `${tiers[1]}: ${Number(gp.cutoff_lower).toFixed(1)}`;
+  }
   $("goalpostExplanation").textContent = gp.explanation;
 
-  if (gt3) {
+  if (tiered) {
+    const tTop = tiers[0];
+    const tBot = tiers[tiers.length - 1];
+    const tCounts = sum.tier_counts || {};
+    const topSug = tCounts[tTop] ?? sum.pro_count ?? 0;
+    const botSug = tCounts[tBot] ?? sum.gtd_count ?? 0;
+
     $("kpiCard1").className = "kpi-card kpi-amber";
     $("kpiCard2").className = "kpi-card kpi-pro";
     $("kpiCard3").className = "kpi-card kpi-gtd";
-    $("kpiLabel1").textContent = "Benchmark Score";
-    $("kpiCutoff").textContent = sum.total_drivers ? `${gp.cutoff.toFixed(2)}` : "--";
+    $("kpiLabel1").textContent = isThree ? "Benchmarks" : "Benchmark Score";
+    $("kpiCutoff").textContent = sum.total_drivers
+      ? isThree
+        ? `${gp.cutoff.toFixed(1)} / ${Number(gp.cutoff_lower).toFixed(1)}`
+        : `${gp.cutoff.toFixed(2)}`
+      : "--";
     $("kpiCutoffSub").textContent = sum.total_drivers
       ? `Mean ${gp.mean.toFixed(1)} · Med ${gp.median.toFixed(1)} · σ ${gp.stdev.toFixed(1)}`
       : "No drivers scored";
 
-    const curProCount = drivers.filter((d) => d.current_league_class === "GTD Pro").length;
-    const curGtdCount = drivers.filter((d) => d.current_league_class === "GTD").length;
+    const curTopCount = drivers.filter((d) => d.current_league_class === tTop).length;
+    const curBotCount = drivers.filter((d) => d.current_league_class === tBot).length;
 
-    $("kpiLabel2").textContent = "GTD Pro";
-    $("kpiProCount").textContent = `${curProCount}/${sum.pro_count}`;
-    const proPct = sum.total_drivers ? ((sum.pro_count / sum.total_drivers) * 100).toFixed(0) : 0;
+    $("kpiLabel2").textContent = tTop;
+    $("kpiProCount").textContent = `${curTopCount}/${topSug}`;
+    const proPct = sum.total_drivers ? ((topSug / sum.total_drivers) * 100).toFixed(0) : 0;
     $("kpiProPct").textContent = `Current / Suggested (${proPct}% of ${sum.total_drivers})`;
 
-    $("kpiLabel3").textContent = "GTD";
-    $("kpiGtdCount").textContent = `${curGtdCount}/${sum.gtd_count}`;
-    const gtdPct = sum.total_drivers ? ((sum.gtd_count / sum.total_drivers) * 100).toFixed(0) : 0;
+    if (isThree) {
+      const tMid = tiers[1];
+      const midSug = tCounts[tMid] ?? sum.mid_count ?? 0;
+      const curMidCount = drivers.filter((d) => d.current_league_class === tMid).length;
+      const midPct = sum.total_drivers ? ((midSug / sum.total_drivers) * 100).toFixed(0) : 0;
+      $("kpiLabelMid").textContent = tMid;
+      $("kpiMidCount").textContent = `${curMidCount}/${midSug}`;
+      $("kpiMidPct").textContent = `Current / Suggested (${midPct}% of ${sum.total_drivers})`;
+    }
+
+    $("kpiLabel3").textContent = tBot;
+    $("kpiGtdCount").textContent = `${curBotCount}/${botSug}`;
+    const gtdPct = sum.total_drivers ? ((botSug / sum.total_drivers) * 100).toFixed(0) : 0;
     $("kpiGtdPct").textContent = `Current / Suggested (${gtdPct}% of ${sum.total_drivers})`;
 
     $("kpiLabel4").textContent = "On the Bubble";
@@ -569,11 +930,15 @@ function renderDistributionChart(ev) {
   }
 
   const gp = ev.goalpost;
+  const tiers = activeTiers();
+  const tiered = tiers.length >= 2;
+  const isThree = tiers.length === 3 && gp.cutoff_lower !== null && gp.cutoff_lower !== undefined;
   const cutoff = gp.cutoff;
+  const cutoffLo = isThree ? Number(gp.cutoff_lower) : null;
   const bubble = Number(ev.config.bubble_margin) || 0;
 
   const scores = drivers.map((d) => d.final_score);
-  const rawMin = Math.min(...scores, cutoff - bubble);
+  const rawMin = Math.min(...scores, (isThree ? cutoffLo : cutoff) - bubble);
   const rawMax = Math.max(...scores, cutoff + bubble);
   const pad = Math.max((rawMax - rawMin) * 0.12, 4);
   const xMin = Math.max(50, Math.floor(rawMin - pad));
@@ -591,8 +956,11 @@ function renderDistributionChart(ev) {
   const scoreOfX = (px) => Math.max(50, Math.min(100, xMin + ((px - ml) / plotW) * xSpan));
 
   const cutX = xOf(cutoff);
+  const cutLoX = isThree ? xOf(cutoffLo) : null;
   const bLeftX = xOf(Math.max(xMin, cutoff - bubble));
   const bRightX = xOf(Math.min(xMax, cutoff + bubble));
+  const bLoLeftX = isThree ? xOf(Math.max(xMin, cutoffLo - bubble)) : null;
+  const bLoRightX = isThree ? xOf(Math.min(xMax, cutoffLo + bubble)) : null;
   const meanX = xOf(gp.mean);
 
   // Stack / beeswarm y-positions so nearby drivers never overlap
@@ -605,7 +973,6 @@ function renderDistributionChart(ev) {
   for (const d of sortedByScore) {
     const cx = xOf(d.final_score);
     let bestY = centerY;
-    // Try alternating vertical offsets outward from center
     for (let step = 0; step < 18; step++) {
       const sign = step % 2 === 0 ? 1 : -1;
       const tier = Math.ceil(step / 2);
@@ -633,17 +1000,16 @@ function renderDistributionChart(ev) {
       <text x="${gx.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="#647692" font-size="11" font-family="Consolas, monospace">${val.toFixed(0)}</text>`;
   }
 
-  const gt3 = isGt3Class();
   const accent = activeClassAccent();
   const topScore = drivers.length ? drivers[0].final_score : 50;
 
   // Driver nodes
   const nodesHtml = placed
     .map(({ d, x, y }) => {
-      const isPro = d.assigned_class === "GTD Pro";
-      const fill = gt3 ? (isPro ? "#ef4444" : "#10b981") : accent;
-      const stroke = gt3 && d.on_bubble ? "#fbbf24" : gt3 && d.is_locked ? "#a5b4fc" : "#0b0f17";
-      const strokeW = gt3 && (d.on_bubble || d.is_locked) ? 2.4 : 1.5;
+      const st = tiered ? tierStyle(d.assigned_class, tiers) : null;
+      const fill = tiered ? st.color : accent;
+      const stroke = tiered && d.on_bubble ? "#fbbf24" : tiered && d.is_locked ? "#a5b4fc" : "#0b0f17";
+      const strokeW = tiered && (d.on_bubble || d.is_locked) ? 2.4 : 1.5;
       const initials = d.driver_name
         .split(/\s+/)
         .map((w) => w[0] || "")
@@ -662,53 +1028,61 @@ function renderDistributionChart(ev) {
     })
     .join("");
 
-  svg.innerHTML = `
-    ${
-      gt3
-        ? `
-      <!-- Zone backgrounds -->
+  let zoneHtml = "";
+  if (isThree) {
+    const midCenterX = (cutLoX + cutX) / 2;
+    zoneHtml = `
+      <rect x="${ml}" y="${mt}" width="${Math.max(0, cutLoX - ml).toFixed(1)}" height="${plotH}" fill="rgba(16, 185, 129, 0.08)" />
+      <rect x="${cutLoX.toFixed(1)}" y="${mt}" width="${Math.max(0, cutX - cutLoX).toFixed(1)}" height="${plotH}" fill="rgba(59, 130, 246, 0.08)" />
+      <rect x="${cutX.toFixed(1)}" y="${mt}" width="${Math.max(0, ml + plotW - cutX).toFixed(1)}" height="${plotH}" fill="rgba(239, 68, 68, 0.08)" />
+      ${bubble > 0 ? `<rect x="${bLoLeftX.toFixed(1)}" y="${mt}" width="${Math.max(0, bLoRightX - bLoLeftX).toFixed(1)}" height="${plotH}" fill="rgba(245, 158, 11, 0.12)" />` : ""}
+      ${bubble > 0 ? `<rect x="${bLeftX.toFixed(1)}" y="${mt}" width="${Math.max(0, bRightX - bLeftX).toFixed(1)}" height="${plotH}" fill="rgba(245, 158, 11, 0.12)" />` : ""}
+      <text x="${ml + 8}" y="${mt + 15}" fill="#34d399" font-size="10.5" font-weight="700" opacity="0.85">◀ ${escapeHtml(tiers[2].toUpperCase())}</text>
+      <text x="${midCenterX.toFixed(1)}" y="${mt + 15}" text-anchor="middle" fill="#60a5fa" font-size="10.5" font-weight="700" opacity="0.9">${escapeHtml(tiers[1].toUpperCase())}</text>
+      <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="#f87171" font-size="10.5" font-weight="700" opacity="0.85">${escapeHtml(tiers[0].toUpperCase())} ▶</text>`;
+  } else if (tiered) {
+    zoneHtml = `
       <rect x="${ml}" y="${mt}" width="${Math.max(0, cutX - ml).toFixed(1)}" height="${plotH}" fill="rgba(16, 185, 129, 0.07)" />
       <rect x="${cutX.toFixed(1)}" y="${mt}" width="${Math.max(0, ml + plotW - cutX).toFixed(1)}" height="${plotH}" fill="rgba(239, 68, 68, 0.08)" />
-      ${
-        bubble > 0
-          ? `<rect x="${bLeftX.toFixed(1)}" y="${mt}" width="${Math.max(0, bRightX - bLeftX).toFixed(1)}" height="${plotH}" fill="rgba(245, 158, 11, 0.13)" />`
-          : ""
-      }
-      <!-- Zone labels -->
-      <text x="${ml + 8}" y="${mt + 15}" fill="#34d399" font-size="10.5" font-weight="700" opacity="0.85">◀ GTD</text>
-      <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="#f87171" font-size="10.5" font-weight="700" opacity="0.85">GTD PRO ▶</text>`
-        : `
+      ${bubble > 0 ? `<rect x="${bLeftX.toFixed(1)}" y="${mt}" width="${Math.max(0, bRightX - bLeftX).toFixed(1)}" height="${plotH}" fill="rgba(245, 158, 11, 0.13)" />` : ""}
+      <text x="${ml + 8}" y="${mt + 15}" fill="#34d399" font-size="10.5" font-weight="700" opacity="0.85">◀ ${escapeHtml(tiers[1].toUpperCase())}</text>
+      <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="#f87171" font-size="10.5" font-weight="700" opacity="0.85">${escapeHtml(tiers[0].toUpperCase())} ▶</text>`;
+  } else {
+    zoneHtml = `
       <rect x="${ml}" y="${mt}" width="${plotW}" height="${plotH}" fill="rgba(59, 130, 246, 0.04)" />
-      <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="${accent}" font-size="10.5" font-weight="700" opacity="0.9">${state.activeClass} RACK &amp; STACK ▶</text>`
-    }
+      <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="${accent}" font-size="10.5" font-weight="700" opacity="0.9">${escapeHtml(state.activeClass)} RACK &amp; STACK ▶</text>`;
+  }
 
-    <!-- Grid -->
+  let handlesHtml = "";
+  if (tiered) {
+    handlesHtml += `
+      <g id="goalpostHandle" style="cursor: ew-resize;">
+        <line x1="${cutX.toFixed(1)}" y1="${mt - 4}" x2="${cutX.toFixed(1)}" y2="${mt + plotH}" stroke="#f59e0b" stroke-width="2.5" />
+        <rect x="${(cutX - 34).toFixed(1)}" y="4" width="68" height="20" rx="5" fill="#f59e0b" />
+        <text x="${cutX.toFixed(1)}" y="17.5" text-anchor="middle" fill="#0b0f17" font-size="11" font-weight="800" font-family="Consolas, monospace">⇄ ${cutoff.toFixed(1)}</text>
+      </g>`;
+    if (isThree) {
+      handlesHtml += `
+        <g id="goalpostHandleLower" style="cursor: ew-resize;">
+          <line x1="${cutLoX.toFixed(1)}" y1="${mt - 4}" x2="${cutLoX.toFixed(1)}" y2="${mt + plotH}" stroke="#38bdf8" stroke-width="2.5" />
+          <rect x="${(cutLoX - 34).toFixed(1)}" y="4" width="68" height="20" rx="5" fill="#38bdf8" />
+          <text x="${cutLoX.toFixed(1)}" y="17.5" text-anchor="middle" fill="#0b0f17" font-size="11" font-weight="800" font-family="Consolas, monospace">⇄ ${cutoffLo.toFixed(1)}</text>
+        </g>`;
+    }
+  }
+
+  svg.innerHTML = `
+    ${zoneHtml}
     ${gridHtml}
     <line x1="${ml}" y1="${mt + plotH}" x2="${ml + plotW}" y2="${mt + plotH}" stroke="#324461" />
-
-    <!-- Mean reference line -->
     <line x1="${meanX.toFixed(1)}" y1="${mt}" x2="${meanX.toFixed(1)}" y2="${mt + plotH}" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.65" />
     <text x="${meanX.toFixed(1)}" y="${mt - 14}" text-anchor="middle" fill="#94a3b8" font-size="9.5">Mean ${gp.mean.toFixed(1)}</text>
-
-    <!-- Driver Dots -->
     ${nodesHtml}
-
-    ${
-      gt3
-        ? `<!-- Draggable Goalpost Line & Handle -->
-    <g id="goalpostHandle" style="cursor: ew-resize;">
-      <line x1="${cutX.toFixed(1)}" y1="${mt - 4}" x2="${cutX.toFixed(1)}" y2="${mt + plotH}" stroke="#f59e0b" stroke-width="2.5" />
-      <rect x="${(cutX - 34).toFixed(1)}" y="4" width="68" height="20" rx="5" fill="#f59e0b" />
-      <text x="${cutX.toFixed(1)}" y="17.5" text-anchor="middle" fill="#0b0f17" font-size="11" font-weight="800" font-family="Consolas, monospace">⇄ ${cutoff.toFixed(1)}</text>
-    </g>`
-        : ""
-    }
+    ${handlesHtml}
   `;
 
-  // Store scale converter for drag interaction
   svg._scoreOfX = scoreOfX;
 
-  // Bind hover tooltips & click-to-inspect
   const tooltip = $("chartTooltip");
   const driverMap = new Map(drivers.map((d) => [d.driver_key, d]));
 
@@ -719,17 +1093,17 @@ function renderDistributionChart(ev) {
 
     node.addEventListener("mouseenter", (e) => {
       const gap = d.final_score - topScore;
-      const rightLbl = gt3 ? d.assigned_class : state.activeClass;
-      const rightClr = gt3 ? (d.assigned_class === "GTD Pro" ? "#f87171" : "#34d399") : accent;
-      const deltaText = gt3
-        ? `(${d.delta_to_cutoff >= 0 ? "+" : ""}${d.delta_to_cutoff.toFixed(2)} vs Benchmark)`
+      const rightLbl = tiered ? d.assigned_class : state.activeClass;
+      const rightClr = tiered ? tierStyle(d.assigned_class, tiers).text : accent;
+      const deltaText = tiered
+        ? `(${d.delta_to_cutoff >= 0 ? "+" : ""}${d.delta_to_cutoff.toFixed(2)} vs ${d.nearest_cutoff_label || "Benchmark"})`
         : d.rank === 1
           ? "(Leader)"
           : `(${gap.toFixed(2)} to #1)`;
       tooltip.innerHTML = `
         <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:4px;">
           <strong>#${d.rank} ${escapeHtml(d.driver_name)}</strong>
-          <span style="color:${rightClr};font-weight:700;">${rightLbl}</span>
+          <span style="color:${rightClr};font-weight:700;">${escapeHtml(rightLbl)}</span>
         </div>
         <div style="font-family:Consolas,monospace;font-size:12px;margin-bottom:4px;">
           Total: <strong>${d.final_score.toFixed(2)}</strong> ${deltaText}
@@ -737,8 +1111,8 @@ function renderDistributionChart(ev) {
         <div style="color:#93a4be;font-size:11px;">
           Q: ${d.quali_score !== null ? d.quali_score.toFixed(1) : "--"} · F: ${d.finishing_score.toFixed(1)} · RC: ${d.racecraft_score.toFixed(1)} · iR: ${d.irating_score !== null && d.irating_score !== undefined ? d.irating_score.toFixed(1) : "--"}
         </div>
-        ${gt3 && d.on_bubble ? `<div style="color:#fbbf24;font-size:11px;margin-top:3px;">★ On the Bubble</div>` : ""}
-        ${gt3 && d.is_locked ? `<div style="color:#c7d2fe;font-size:11px;margin-top:2px;">🔒 Locked by Steward</div>` : ""}
+        ${tiered && d.on_bubble ? `<div style="color:#fbbf24;font-size:11px;margin-top:3px;">★ On the Bubble</div>` : ""}
+        ${tiered && d.is_locked ? `<div style="color:#c7d2fe;font-size:11px;margin-top:2px;">🔒 Locked by Steward</div>` : ""}
       `;
       tooltip.classList.remove("hidden");
       positionTooltip(e, wrap, tooltip);
@@ -749,13 +1123,25 @@ function renderDistributionChart(ev) {
     node.addEventListener("click", () => openDriverInspector(key));
   });
 
-  // Bind draggable goalpost handle
   const handle = $("goalpostHandle");
   if (handle) {
     handle.addEventListener("mousedown", (e) => {
       e.preventDefault();
-      state.draggingGoalpost = true;
+      state.draggingGoalpost = "upper";
       state.config.goalpost_mode = "manual";
+      state.config.manual_cutoff = cutoff;
+      if (isThree) state.config.manual_cutoff_lower = cutoffLo;
+      syncControlsFromConfig(state.config);
+    });
+  }
+  const handleLo = $("goalpostHandleLower");
+  if (handleLo) {
+    handleLo.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      state.draggingGoalpost = "lower";
+      state.config.goalpost_mode = "manual";
+      state.config.manual_cutoff = cutoff;
+      state.config.manual_cutoff_lower = cutoffLo;
       syncControlsFromConfig(state.config);
     });
   }
@@ -793,9 +1179,13 @@ function renderTrendChart(ev) {
   const plotW = width - ml - mr;
   const plotH = height - mt - mb;
 
-  const gt3 = isGt3Class();
+  const tiers = activeTiers();
+  const tiered = tiers.length >= 2;
+  const isThree = tiers.length === 3 && hist.some((h) => h.cutoff_lower !== null && h.cutoff_lower !== undefined);
   const accent = activeClassAccent();
-  const vals = gt3 ? hist.flatMap((h) => [h.cutoff, h.mean]) : hist.map((h) => h.mean);
+  const vals = tiered
+    ? hist.flatMap((h) => (isThree && h.cutoff_lower != null ? [h.cutoff, h.cutoff_lower, h.mean] : [h.cutoff, h.mean]))
+    : hist.map((h) => h.mean);
   const yMin = Math.max(50, Math.floor(Math.min(...vals) - 4));
   const yMax = Math.min(100, Math.ceil(Math.max(...vals) + 4));
   const ySpan = Math.max(yMax - yMin, 8);
@@ -814,6 +1204,9 @@ function renderTrendChart(ev) {
   }
 
   const gpPts = hist.map((h, i) => `${xOf(i).toFixed(1)},${yOf(h.cutoff).toFixed(1)}`).join(" ");
+  const gpLoPts = isThree
+    ? hist.map((h, i) => `${xOf(i).toFixed(1)},${yOf(h.cutoff_lower ?? h.cutoff).toFixed(1)}`).join(" ")
+    : "";
   const meanPts = hist.map((h, i) => `${xOf(i).toFixed(1)},${yOf(h.mean).toFixed(1)}`).join(" ");
 
   const dotsHtml = hist
@@ -821,34 +1214,50 @@ function renderTrendChart(ev) {
       const cx = xOf(i);
       const cyGp = yOf(h.cutoff);
       const cyMean = yOf(h.mean);
-      if (!gt3) {
+      if (!tiered) {
         return `
           <circle cx="${cx.toFixed(1)}" cy="${cyMean.toFixed(1)}" r="4.5" fill="${accent}" stroke="#0b0f17" stroke-width="1.5" />
           <text x="${cx.toFixed(1)}" y="${(cyMean - 9).toFixed(1)}" text-anchor="middle" fill="${accent}" font-size="10" font-weight="700" font-family="Consolas, monospace">${h.mean.toFixed(1)}</text>
           <text x="${cx.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="#93a4be" font-size="10.5">R${h.round_number}</text>`;
       }
+      let loHtml = "";
+      if (isThree && h.cutoff_lower != null) {
+        const cyLo = yOf(h.cutoff_lower);
+        loHtml = `
+          <circle cx="${cx.toFixed(1)}" cy="${cyLo.toFixed(1)}" r="4" fill="#38bdf8" stroke="#0b0f17" stroke-width="1.5" />
+          <text x="${cx.toFixed(1)}" y="${(cyLo + 13).toFixed(1)}" text-anchor="middle" fill="#7dd3fc" font-size="9.5" font-weight="700" font-family="Consolas, monospace">${Number(h.cutoff_lower).toFixed(1)}</text>`;
+      }
       return `
         <circle cx="${cx.toFixed(1)}" cy="${cyMean.toFixed(1)}" r="3" fill="#94a3b8" />
         <circle cx="${cx.toFixed(1)}" cy="${cyGp.toFixed(1)}" r="4.5" fill="#f59e0b" stroke="#0b0f17" stroke-width="1.5" />
         <text x="${cx.toFixed(1)}" y="${(cyGp - 9).toFixed(1)}" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="700" font-family="Consolas, monospace">${h.cutoff.toFixed(1)}</text>
+        ${loHtml}
         <text x="${cx.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="#93a4be" font-size="10.5">R${h.round_number}</text>`;
     })
     .join("");
 
   svg.innerHTML = `
     ${gridHtml}
-    ${hist.length > 1 ? `<polyline fill="none" stroke="${gt3 ? "#94a3b8" : accent}" stroke-width="${gt3 ? "1.6" : "2.4"}" ${gt3 ? 'stroke-dasharray="4 3"' : ""} points="${meanPts}" />` : ""}
-    ${gt3 && hist.length > 1 ? `<polyline fill="none" stroke="#f59e0b" stroke-width="2.4" points="${gpPts}" />` : ""}
+    ${hist.length > 1 ? `<polyline fill="none" stroke="${tiered ? "#94a3b8" : accent}" stroke-width="${tiered ? "1.6" : "2.4"}" ${tiered ? 'stroke-dasharray="4 3"' : ""} points="${meanPts}" />` : ""}
+    ${isThree && hist.length > 1 ? `<polyline fill="none" stroke="#38bdf8" stroke-width="2.2" points="${gpLoPts}" />` : ""}
+    ${tiered && hist.length > 1 ? `<polyline fill="none" stroke="#f59e0b" stroke-width="2.4" points="${gpPts}" />` : ""}
     ${dotsHtml}
     <g font-size="10" fill="#93a4be">
       ${
-        gt3
-          ? `<line x1="${ml}" y1="10" x2="${ml + 14}" y2="10" stroke="#f59e0b" stroke-width="2.4" />
-             <text x="${ml + 18}" y="13">Benchmark</text>
-             <line x1="${ml + 78}" y1="10" x2="${ml + 92}" y2="10" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3" />
-             <text x="${ml + 96}" y="13">Mean</text>`
-          : `<line x1="${ml}" y1="10" x2="${ml + 14}" y2="10" stroke="${accent}" stroke-width="2.4" />
-             <text x="${ml + 18}" y="13">${state.activeClass} Field Mean</text>`
+        isThree
+          ? `<line x1="${ml}" y1="10" x2="${ml + 12}" y2="10" stroke="#f59e0b" stroke-width="2.4" />
+             <text x="${ml + 16}" y="13">${escapeHtml(tiers[0])}</text>
+             <line x1="${ml + 48}" y1="10" x2="${ml + 60}" y2="10" stroke="#38bdf8" stroke-width="2.2" />
+             <text x="${ml + 64}" y="13">${escapeHtml(tiers[1])}</text>
+             <line x1="${ml + 114}" y1="10" x2="${ml + 126}" y2="10" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3" />
+             <text x="${ml + 130}" y="13">Mean</text>`
+          : tiered
+            ? `<line x1="${ml}" y1="10" x2="${ml + 14}" y2="10" stroke="#f59e0b" stroke-width="2.4" />
+               <text x="${ml + 18}" y="13">Benchmark</text>
+               <line x1="${ml + 78}" y1="10" x2="${ml + 92}" y2="10" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3" />
+               <text x="${ml + 96}" y="13">Mean</text>`
+            : `<line x1="${ml}" y1="10" x2="${ml + 14}" y2="10" stroke="${accent}" stroke-width="2.4" />
+               <text x="${ml + 18}" y="13">${escapeHtml(state.activeClass)} Field Mean</text>`
       }
     </g>
   `;
@@ -863,10 +1272,14 @@ function renderRosterTable(ev) {
   $("rosterTableWrap").classList.toggle("hidden", !hasDrivers);
   if (!hasDrivers) return;
 
+  const tiers = activeTiers();
+  const tiered = tiers.length >= 2;
   const q = state.rosterSearch.trim().toLowerCase();
   let filtered = drivers.filter((d) => {
-    if (state.rosterFilter === "pro" && d.assigned_class !== "GTD Pro") return false;
-    if (state.rosterFilter === "gtd" && d.assigned_class !== "GTD") return false;
+    if (state.rosterFilter.startsWith("tier:")) {
+      const targetTier = state.rosterFilter.slice(5);
+      if (d.assigned_class !== targetTier) return false;
+    }
     if (state.rosterFilter === "bubble" && !d.on_bubble) return false;
     if (state.rosterFilter === "moved" && d.movement !== "promoted" && d.movement !== "relegated") return false;
     if (state.rosterFilter === "locked" && !d.is_locked) return false;
@@ -891,39 +1304,39 @@ function renderRosterTable(ev) {
     return (na - nb) * dir;
   });
 
-  const gt3 = isGt3Class();
   const accent = activeClassAccent();
   const topScore = drivers.length ? drivers[0].final_score : 50;
 
   const tbody = $("rosterTbody");
   tbody.innerHTML = filtered
     .map((d) => {
-      const isPro = d.assigned_class === "GTD Pro";
+      const asgStyle = tierStyle(d.assigned_class, tiers);
+      const curStyle = tierStyle(d.current_league_class, tiers);
       const badges = [];
-      if (gt3 && d.movement === "promoted") {
+      if (tiered && d.movement === "promoted") {
         badges.push(
-          `<span class="badge badge-up" title="${escapeHtml(d.movement_reason || "Promoted to GTD Pro vs prior season")}">▲ Promoted</span>`
+          `<span class="badge badge-up" title="${escapeHtml(d.movement_reason || "Promoted vs prior season")}">▲ Promoted</span>`
         );
       }
-      if (gt3 && d.movement === "relegated") {
+      if (tiered && d.movement === "relegated") {
         badges.push(
-          `<span class="badge badge-down" title="${escapeHtml(d.movement_reason || "Relegated to GTD vs prior season")}">▼ Relegated</span>`
+          `<span class="badge badge-down" title="${escapeHtml(d.movement_reason || "Relegated vs prior season")}">▼ Relegated</span>`
         );
       }
-      if (gt3 && d.is_locked) badges.push(`<span class="badge badge-lock" title="Class manually locked by steward">🔒</span>`);
-      if (gt3 && d.provisional) badges.push(`<span class="badge badge-prov" title="Below minimum races for goalpost">PROV</span>`);
+      if (tiered && d.is_locked) badges.push(`<span class="badge badge-lock" title="Class manually locked by steward">🔒</span>`);
+      if (tiered && d.provisional) badges.push(`<span class="badge badge-prov" title="Below minimum races for goalpost">PROV</span>`);
 
-      const deltaCls = gt3
+      const deltaCls = tiered
         ? d.on_bubble ? "delta-bubble" : d.delta_to_cutoff >= 0 ? "delta-pos" : "delta-neg"
         : d.rank === 1 ? "delta-bubble" : "";
       const qDef = d.avg_quali_deficit_pct !== null ? `+${d.avg_quali_deficit_pct.toFixed(2)}%` : "No Q";
       const rDef = d.avg_race_pace_deficit_pct !== null ? `+${d.avg_race_pace_deficit_pct.toFixed(2)}%` : "";
-      const barColor = gt3 ? (isPro ? "#ef4444" : "#10b981") : accent;
+      const barColor = tiered ? asgStyle.color : accent;
       const adjTag = d.steward_adjustment ? ` (${d.steward_adjustment > 0 ? "+" : ""}${d.steward_adjustment})` : "";
       const gapToLead = d.final_score - topScore;
 
       return `
-        <tr class="${gt3 && d.on_bubble ? "row-bubble" : ""}" data-driver-key="${escapeHtml(d.driver_key)}">
+        <tr class="${tiered && d.on_bubble ? "row-bubble" : ""}" data-driver-key="${escapeHtml(d.driver_key)}">
           <td class="num" style="color:var(--text-muted);">${d.rank}</td>
           <td>
             <div class="driver-cell-name">
@@ -937,18 +1350,18 @@ function renderRosterTable(ev) {
           <td class="gt3-only">
             ${
               d.current_league_class
-                ? `<span class="class-badge ${d.current_league_class === "GTD Pro" ? "class-pro" : "class-gtd"}">${escapeHtml(d.current_league_class)}</span>${
+                ? `<span class="class-badge ${curStyle.badgeCls}">${escapeHtml(d.current_league_class)}</span>${
                     d.placement_status === "promote"
-                      ? `<div class="score-sub" style="color:#f87171;">▲ Suggested Pro</div>`
+                      ? `<div class="score-sub" style="color:#f87171;">▲ Suggested ${escapeHtml(d.assigned_class)}</div>`
                       : d.placement_status === "relegate"
-                        ? `<div class="score-sub" style="color:#fbbf24;">▼ Suggested GTD</div>`
+                        ? `<div class="score-sub" style="color:#fbbf24;">▼ Suggested ${escapeHtml(d.assigned_class)}</div>`
                         : ""
                   }`
                 : `<span class="class-badge class-unassigned">Unassigned</span>`
             }
           </td>
           <td class="gt3-only">
-            <span class="class-badge ${isPro ? "class-pro" : "class-gtd"}">${d.assigned_class}</span>
+            <span class="class-badge ${asgStyle.badgeCls}">${escapeHtml(d.assigned_class)}</span>
           </td>
           <td class="num">
             <div class="score-cell">
@@ -958,8 +1371,8 @@ function renderRosterTable(ev) {
           </td>
           <td class="num ${deltaCls}">
             ${
-              gt3
-                ? `${d.delta_to_cutoff >= 0 ? "+" : ""}${d.delta_to_cutoff.toFixed(2)}${d.on_bubble ? `<div class="score-sub" style="color:#fbbf24;">BUBBLE</div>` : ""}`
+              tiered
+                ? `${d.delta_to_cutoff >= 0 ? "+" : ""}${d.delta_to_cutoff.toFixed(2)}${d.on_bubble ? `<div class="score-sub" style="color:#fbbf24;">BUBBLE</div>` : tiers.length === 3 && d.nearest_cutoff_label ? `<div class="score-sub">${escapeHtml(d.nearest_cutoff_label)}</div>` : ""}`
                 : d.rank === 1
                   ? `<strong style="color:#fbbf24;">LEADER</strong>`
                   : `${gapToLead.toFixed(2)}`
@@ -1008,22 +1421,29 @@ function renderRosterTable(ev) {
 
 function renderLeagueRosterTab() {
   const roster = state.roster || [];
+  const tiers = activeTiers();
   const activeRoster = roster.filter((r) => r.active !== false);
   const inactiveRoster = roster.filter((r) => r.active === false);
-  $("leagueRosterCountPill").textContent = String(roster.length);
+  if ($("leagueRosterCountPill")) $("leagueRosterCountPill").textContent = String(roster.length);
 
-  const proCnt = activeRoster.filter((r) => r.current_league_class === "GTD Pro").length;
-  const gtdCnt = activeRoster.filter((r) => r.current_league_class === "GTD").length;
   const unCnt = activeRoster.filter((r) => !r.current_league_class).length;
   const misCnt = activeRoster.filter(
     (r) => r.placement_status === "promote" || r.placement_status === "relegate"
   ).length;
 
-  $("lrCountPro").textContent = String(proCnt);
-  $("lrCountGtd").textContent = String(gtdCnt);
-  $("lrCountUnassigned").textContent = String(unCnt);
-  $("lrCountMismatch").textContent = String(misCnt);
-  $("lrCountInactive").textContent = String(inactiveRoster.length);
+  const statsEl = $("leagueRosterStats");
+  if (statsEl) {
+    const tierPills = tiers.map((t) => {
+      const cnt = activeRoster.filter((r) => r.current_league_class === t).length;
+      const st = tierStyle(t, tiers);
+      return `<span class="stat-pill ${st.statCls} gt3-only">${escapeHtml(t)}: <strong>${cnt}</strong></span>`;
+    });
+    statsEl.innerHTML =
+      tierPills.join("") +
+      `<span class="stat-pill stat-muted gt3-only">Unassigned: <strong>${unCnt}</strong></span>` +
+      `<span class="stat-pill stat-amber gt3-only">Mismatches: <strong>${misCnt}</strong></span>` +
+      `<span class="stat-pill stat-muted">Inactive: <strong>${inactiveRoster.length}</strong></span>`;
+  }
 
   const hasAny = roster.length > 0;
   $("leagueRosterEmpty").classList.toggle("hidden", hasAny);
@@ -1037,8 +1457,9 @@ function renderLeagueRosterTab() {
       if (isActive) return false;
     } else if (state.leagueRosterFilter !== "all") {
       if (!isActive) return false;
-      if (state.leagueRosterFilter === "pro" && r.current_league_class !== "GTD Pro") return false;
-      if (state.leagueRosterFilter === "gtd" && r.current_league_class !== "GTD") return false;
+      if (state.leagueRosterFilter.startsWith("tier:")) {
+        if (r.current_league_class !== state.leagueRosterFilter.slice(5)) return false;
+      }
       if (state.leagueRosterFilter === "unassigned" && r.current_league_class) return false;
       if (
         state.leagueRosterFilter === "mismatch" &&
@@ -1055,15 +1476,19 @@ function renderLeagueRosterTab() {
     return true;
   });
 
+  // Display tier buttons from lowest -> highest alongside Unassigned
+  const orderedTierButtons = [...tiers].reverse();
+
   const tbody = $("leagueRosterTbody");
   tbody.innerHTML = filtered
     .map((r) => {
       const isActive = r.active !== false;
       const cur = r.current_league_class || "";
+      const gpStyle = tierStyle(r.goalpost_class, tiers);
       const gpBadge = !isActive
         ? `<span class="class-badge class-unassigned">Excluded</span>`
         : r.goalpost_class
-          ? `<span class="class-badge ${r.goalpost_class === "GTD Pro" ? "class-pro" : "class-gtd"}">${r.goalpost_class}</span>`
+          ? `<span class="class-badge ${gpStyle.badgeCls}">${escapeHtml(r.goalpost_class)}</span>`
           : `<span class="class-badge class-unassigned">No Season Score</span>`;
 
       let statusHtml = `<span class="status-pill status-muted">• Unassigned</span>`;
@@ -1090,6 +1515,15 @@ function renderLeagueRosterTab() {
           ? "row-bubble"
           : "";
 
+      const pickerButtons =
+        `<button class="place-btn ${cur === "" ? "active-unassigned" : ""}" data-cls="">Unassigned</button>` +
+        orderedTierButtons
+          .map((t) => {
+            const st = tierStyle(t, tiers);
+            return `<button class="place-btn ${cur === t ? st.btnCls : ""}" data-cls="${escapeHtml(t)}">${escapeHtml(t)}</button>`;
+          })
+          .join("");
+
       return `
         <tr class="${rowCls}" data-driver-key="${escapeHtml(r.driver_key)}">
           <td>
@@ -1110,9 +1544,7 @@ function renderLeagueRosterTab() {
           </td>
           <td class="gt3-only">
             <div class="placement-picker" data-driver-key="${escapeHtml(r.driver_key)}">
-              <button class="place-btn ${cur === "" ? "active-unassigned" : ""}" data-cls="">Unassigned</button>
-              <button class="place-btn ${cur === "GTD" ? "active-gtd" : ""}" data-cls="GTD">GTD</button>
-              <button class="place-btn ${cur === "GTD Pro" ? "active-pro" : ""}" data-cls="GTD Pro">GTD Pro</button>
+              ${pickerButtons}
             </div>
           </td>
           <td class="gt3-only">${gpBadge}</td>
@@ -1148,7 +1580,8 @@ function renderLeagueRosterTab() {
           state.activeSeason,
           dkey,
           nextActive,
-          state.activeClass
+          state.activeClass,
+          state.activeSeries
         );
         applyFullState(data);
       } catch (err) {
@@ -1167,7 +1600,8 @@ function renderLeagueRosterTab() {
           state.activeSeason,
           dkey,
           newCls,
-          state.activeClass
+          state.activeClass,
+          state.activeSeries
         );
         applyFullState(data);
       } catch (err) {
@@ -1186,7 +1620,8 @@ function renderLeagueRosterTab() {
       const data = await api().delete_roster_driver(
         state.activeSeason,
         btn.dataset.driverKey,
-        state.activeClass
+        state.activeClass,
+        state.activeSeries
       );
       applyFullState(data);
       showToast("Driver removed from roster.");
@@ -1241,7 +1676,8 @@ function renderSessionsTab() {
         state.activeSeason,
         Number(cb.dataset.id),
         { included: cb.checked },
-        state.activeClass
+        state.activeClass,
+        state.activeSeries
       );
       applyFullState(data);
     });
@@ -1257,7 +1693,8 @@ function renderSessionsTab() {
       const data = await api().delete_session(
         state.activeSeason,
         Number(btn.dataset.id),
-        state.activeClass
+        state.activeClass,
+        state.activeSeries
       );
       applyFullState(data);
       showToast("Session deleted.");
@@ -1265,7 +1702,7 @@ function renderSessionsTab() {
   });
 }
 
-// ── Class & Workspace Switcher (GT3 / LMP2 / GTP / Pre-Season) ───────────────
+// ── Class & Workspace Switcher ───────────────────────────────────────────────
 
 async function switchView(view) {
   if (view === "preseason") {
@@ -1284,7 +1721,8 @@ async function switchView(view) {
     return;
   }
 
-  const nextClass = view === "LMP2" || view === "GTP" ? view : "GT3";
+  const validClasses = (state.seriesMeta && state.seriesMeta.class_ids) || ["GT3"];
+  const nextClass = validClasses.includes(view) ? view : validClasses[0];
   const classChanged = nextClass !== state.activeClass;
   state.workspace = "season";
   state.activeClass = nextClass;
@@ -1295,7 +1733,7 @@ async function switchView(view) {
 
   if (classChanged) {
     try {
-      const data = await api().get_state(state.activeSeason, nextClass);
+      const data = await api().get_state(state.activeSeason, nextClass, state.activeSeries);
       applyFullState(data);
     } catch (err) {
       showToast(`Failed to switch class: ${err}`, "error");
@@ -1339,23 +1777,45 @@ function syncPreseasonControls(cfg) {
   $("ps_irating_ceiling").value = cfg.irating_ceiling ?? 4500;
   $("psCtrlIratingRange").classList.toggle("hidden", irMode !== "fixed_range");
 
+  const psTiers = preseasonTiers();
+  const isThree = psTiers.length === 3;
+
   document.querySelectorAll("#psGoalpostModeButtons .seg-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.mode === cfg.goalpost_mode);
   });
   $("psGpCtrlPercentile").classList.toggle("hidden", cfg.goalpost_mode !== "percentile");
+  $("psGpCtrlPercentileLower").classList.toggle("hidden", !(isThree && cfg.goalpost_mode === "percentile"));
   $("psGpCtrlStddev").classList.toggle("hidden", cfg.goalpost_mode !== "stddev");
+  $("psGpCtrlStddevLower").classList.toggle("hidden", !(isThree && cfg.goalpost_mode === "stddev"));
   $("psGpCtrlManual").classList.toggle("hidden", cfg.goalpost_mode !== "manual");
+  $("psGpCtrlManualLower").classList.toggle("hidden", !(isThree && cfg.goalpost_mode === "manual"));
   $("psGpCtrlGap").classList.toggle("hidden", cfg.goalpost_mode !== "natural_gap");
 
-  $("ps_pro_percentile_pct").value = cfg.pro_percentile_pct ?? 40;
-  $("psValProPct").textContent = `${Number(cfg.pro_percentile_pct ?? 40).toFixed(0)}%`;
+  const psProPct = Number(cfg.pro_percentile_pct ?? 40);
+  const psMidPct = Number(cfg.pro_am_percentile_pct ?? 35);
+  $("ps_pro_percentile_pct").value = psProPct;
+  $("psValProPct").textContent = `${psProPct.toFixed(0)}%`;
+  $("ps_pro_am_percentile_pct").value = psMidPct;
+  $("psValProAmPct").textContent = `${psMidPct.toFixed(0)}%`;
+  if (isThree) {
+    const rem = Math.max(5, Math.round(100 - psProPct - psMidPct));
+    $("psLblRemainingPct").textContent = `(${psTiers[2]}: ${rem}%)`;
+  }
 
   $("ps_stddev_offset").value = cfg.stddev_offset ?? 0.15;
   const sd = Number(cfg.stddev_offset ?? 0.15);
   $("psValStdOffset").textContent = `${sd >= 0 ? "+" : ""}${sd.toFixed(2)}σ`;
 
-  $("ps_manual_cutoff").value = cfg.manual_cutoff ?? 70;
-  $("psValManualCutoff").textContent = Number(cfg.manual_cutoff ?? 70).toFixed(1);
+  const sdLo = Number(cfg.stddev_offset_lower ?? -0.5);
+  $("ps_stddev_offset_lower").value = sdLo;
+  $("psValStdOffsetLower").textContent = `${sdLo >= 0 ? "+" : ""}${sdLo.toFixed(2)}σ`;
+
+  $("ps_manual_cutoff").value = cfg.manual_cutoff ?? 80;
+  $("psValManualCutoff").textContent = Number(cfg.manual_cutoff ?? 80).toFixed(1);
+
+  const mcLo = Number(cfg.manual_cutoff_lower ?? 70);
+  $("ps_manual_cutoff_lower").value = mcLo;
+  $("psValManualCutoffLower").textContent = mcLo.toFixed(1);
 
   $("ps_bubble_margin").value = cfg.bubble_margin ?? 2.5;
   $("psValBubbleMargin").textContent = `±${Number(cfg.bubble_margin ?? 2.5).toFixed(1)}`;
@@ -1380,8 +1840,11 @@ function readPreseasonConfigFromControls() {
     irating_floor: Number($("ps_irating_floor").value) || 0,
     irating_ceiling: Number($("ps_irating_ceiling").value) || 4500,
     pro_percentile_pct: Number($("ps_pro_percentile_pct").value),
+    pro_am_percentile_pct: Number($("ps_pro_am_percentile_pct").value),
     stddev_offset: Number($("ps_stddev_offset").value),
+    stddev_offset_lower: Number($("ps_stddev_offset_lower").value),
     manual_cutoff: Number($("ps_manual_cutoff").value),
+    manual_cutoff_lower: Number($("ps_manual_cutoff_lower").value),
     bubble_margin: Number($("ps_bubble_margin").value),
     history_mode: $("ps_history_mode").value,
     rolling_window: Number($("ps_rolling_window").value),
@@ -1398,7 +1861,8 @@ function schedulePreseasonPreview() {
     try {
       const res = await api().preview_preseason_config(
         state.activeSeason,
-        state.preseasonConfig
+        state.preseasonConfig,
+        state.activeSeries
       );
       state.preseasonEvaluation = res.preseason_evaluation;
       if (res.preseason_session_evaluations) {
@@ -1418,7 +1882,8 @@ async function commitPreseasonSave() {
   try {
     const res = await api().save_preseason_config(
       state.activeSeason,
-      state.preseasonConfig
+      state.preseasonConfig,
+      state.activeSeries
     );
     state.preseasonEvaluation = res.preseason_evaluation;
     if (res.preseason_session_evaluations) {
@@ -1434,23 +1899,52 @@ function renderPreseasonEvaluation(ev) {
   if (!ev) return;
   const gp = ev.goalpost;
   const sum = ev.summary;
+  const psTiers = preseasonTiers();
+  const isThree = psTiers.length === 3 && gp.cutoff_lower !== null && gp.cutoff_lower !== undefined;
+  const tCounts = sum.tier_counts || {};
+  const tTop = psTiers[0];
+  const tBot = psTiers[psTiers.length - 1];
+  const topCnt = tCounts[tTop] ?? sum.pro_count ?? 0;
+  const botCnt = tCounts[tBot] ?? sum.gtd_count ?? 0;
 
-  $("preseasonTabPill").textContent = String(state.preseasonSessions.length);
+  if ($("preseasonTabPill")) $("preseasonTabPill").textContent = String(state.preseasonSessions.length);
   $("psSessionCountPill").textContent = String(state.preseasonSessions.length);
-  $("psBadgeCutoffLive").textContent = `${gp.cutoff.toFixed(1)} pts`;
+  $("psBadgeCutoffLive").textContent = isThree
+    ? `${tTop}: ${gp.cutoff.toFixed(1)}`
+    : `${gp.cutoff.toFixed(1)} pts`;
+  $("psBadgeCutoffLowerLive").classList.toggle("hidden", !isThree);
+  if (isThree) {
+    $("psBadgeCutoffLowerLive").textContent = `${psTiers[1]}: ${Number(gp.cutoff_lower).toFixed(1)}`;
+  }
   $("psGoalpostExplanation").textContent = gp.explanation;
 
-  $("psKpiCutoff").textContent = sum.total_drivers ? `${gp.cutoff.toFixed(2)}` : "--";
+  $("psKpiLabel1").textContent = isThree ? "Benchmarks" : "Benchmark Score";
+  $("psKpiCutoff").textContent = sum.total_drivers
+    ? isThree
+      ? `${gp.cutoff.toFixed(1)} / ${Number(gp.cutoff_lower).toFixed(1)}`
+      : `${gp.cutoff.toFixed(2)}`
+    : "--";
   $("psKpiCutoffSub").textContent = sum.total_drivers
     ? `Mean ${gp.mean.toFixed(1)} · Med ${gp.median.toFixed(1)} · σ ${gp.stdev.toFixed(1)}`
     : "No test sessions scored";
 
-  $("psKpiProCount").textContent = String(sum.pro_count);
-  const proPct = sum.total_drivers ? ((sum.pro_count / sum.total_drivers) * 100).toFixed(0) : 0;
+  $("psKpiLabelPro").textContent = `Projected ${tTop}`;
+  $("psKpiProCount").textContent = String(topCnt);
+  const proPct = sum.total_drivers ? ((topCnt / sum.total_drivers) * 100).toFixed(0) : 0;
   $("psKpiProPct").textContent = `${proPct}% of ${sum.total_drivers} drivers`;
 
-  $("psKpiGtdCount").textContent = String(sum.gtd_count);
-  const gtdPct = sum.total_drivers ? ((sum.gtd_count / sum.total_drivers) * 100).toFixed(0) : 0;
+  if (isThree) {
+    const tMid = psTiers[1];
+    const midCnt = tCounts[tMid] ?? sum.mid_count ?? 0;
+    const midPct = sum.total_drivers ? ((midCnt / sum.total_drivers) * 100).toFixed(0) : 0;
+    $("psKpiLabelMid").textContent = `Projected ${tMid}`;
+    $("psKpiMidCount").textContent = String(midCnt);
+    $("psKpiMidPct").textContent = `${midPct}% of ${sum.total_drivers} drivers`;
+  }
+
+  $("psKpiLabelGtd").textContent = `Projected ${tBot}`;
+  $("psKpiGtdCount").textContent = String(botCnt);
+  const gtdPct = sum.total_drivers ? ((botCnt / sum.total_drivers) * 100).toFixed(0) : 0;
   $("psKpiGtdPct").textContent = `${gtdPct}% of ${sum.total_drivers} drivers`;
 
   $("psKpiBubbleCount").textContent = String(sum.bubble_count);
@@ -1481,11 +1975,14 @@ function renderPreseasonDistributionChart(ev) {
   }
 
   const gp = ev.goalpost;
+  const psTiers = preseasonTiers();
+  const isThree = psTiers.length === 3 && gp.cutoff_lower !== null && gp.cutoff_lower !== undefined;
   const cutoff = gp.cutoff;
+  const cutoffLo = isThree ? Number(gp.cutoff_lower) : null;
   const bubble = Number(ev.config.bubble_margin) || 0;
 
   const scores = drivers.map((d) => d.final_score);
-  const rawMin = Math.min(...scores, cutoff - bubble);
+  const rawMin = Math.min(...scores, (isThree ? cutoffLo : cutoff) - bubble);
   const rawMax = Math.max(...scores, cutoff + bubble);
   const pad = Math.max((rawMax - rawMin) * 0.12, 4);
   const xMin = Math.max(50, Math.floor(rawMin - pad));
@@ -1503,8 +2000,11 @@ function renderPreseasonDistributionChart(ev) {
   const scoreOfX = (px) => Math.max(50, Math.min(100, xMin + ((px - ml) / plotW) * xSpan));
 
   const cutX = xOf(cutoff);
+  const cutLoX = isThree ? xOf(cutoffLo) : null;
   const bLeftX = xOf(Math.max(xMin, cutoff - bubble));
   const bRightX = xOf(Math.min(xMax, cutoff + bubble));
+  const bLoLeftX = isThree ? xOf(Math.max(xMin, cutoffLo - bubble)) : null;
+  const bLoRightX = isThree ? xOf(Math.min(xMax, cutoffLo + bubble)) : null;
   const meanX = xOf(gp.mean);
 
   const sortedByScore = [...drivers].sort((a, b) => a.final_score - b.final_score);
@@ -1540,8 +2040,8 @@ function renderPreseasonDistributionChart(ev) {
 
   const nodesHtml = placed
     .map(({ d, x, y }) => {
-      const isPro = d.assigned_class === "GTD Pro";
-      const fill = isPro ? "#ef4444" : "#10b981";
+      const st = tierStyle(d.assigned_class, psTiers);
+      const fill = st.color;
       const stroke = d.on_bubble ? "#fbbf24" : d.is_locked ? "#a5b4fc" : "#0b0f17";
       const strokeW = d.on_bubble || d.is_locked ? 2.4 : 1.5;
       const initials = d.driver_name
@@ -1562,12 +2062,25 @@ function renderPreseasonDistributionChart(ev) {
     })
     .join("");
 
+  const zoneHtml = isThree
+    ? `
+      <rect x="${ml}" y="${mt}" width="${Math.max(0, cutLoX - ml).toFixed(1)}" height="${plotH}" fill="rgba(16, 185, 129, 0.08)" />
+      <rect x="${cutLoX.toFixed(1)}" y="${mt}" width="${Math.max(0, cutX - cutLoX).toFixed(1)}" height="${plotH}" fill="rgba(59, 130, 246, 0.08)" />
+      <rect x="${cutX.toFixed(1)}" y="${mt}" width="${Math.max(0, ml + plotW - cutX).toFixed(1)}" height="${plotH}" fill="rgba(239, 68, 68, 0.08)" />
+      ${bubble > 0 ? `<rect x="${bLoLeftX.toFixed(1)}" y="${mt}" width="${Math.max(0, bLoRightX - bLoLeftX).toFixed(1)}" height="${plotH}" fill="rgba(245, 158, 11, 0.12)" />` : ""}
+      ${bubble > 0 ? `<rect x="${bLeftX.toFixed(1)}" y="${mt}" width="${Math.max(0, bRightX - bLeftX).toFixed(1)}" height="${plotH}" fill="rgba(245, 158, 11, 0.12)" />` : ""}
+      <text x="${ml + 8}" y="${mt + 15}" fill="#34d399" font-size="10.5" font-weight="700" opacity="0.85">◀ ${escapeHtml(psTiers[2].toUpperCase())}</text>
+      <text x="${((cutLoX + cutX) / 2).toFixed(1)}" y="${mt + 15}" text-anchor="middle" fill="#60a5fa" font-size="10.5" font-weight="700" opacity="0.9">${escapeHtml(psTiers[1].toUpperCase())}</text>
+      <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="#f87171" font-size="10.5" font-weight="700" opacity="0.85">${escapeHtml(psTiers[0].toUpperCase())} ▶</text>`
+    : `
+      <rect x="${ml}" y="${mt}" width="${Math.max(0, cutX - ml).toFixed(1)}" height="${plotH}" fill="rgba(16, 185, 129, 0.07)" />
+      <rect x="${cutX.toFixed(1)}" y="${mt}" width="${Math.max(0, ml + plotW - cutX).toFixed(1)}" height="${plotH}" fill="rgba(239, 68, 68, 0.08)" />
+      ${bubble > 0 ? `<rect x="${bLeftX.toFixed(1)}" y="${mt}" width="${Math.max(0, bRightX - bLeftX).toFixed(1)}" height="${plotH}" fill="rgba(245, 158, 11, 0.13)" />` : ""}
+      <text x="${ml + 8}" y="${mt + 15}" fill="#34d399" font-size="10.5" font-weight="700" opacity="0.85">◀ PROJECTED ${escapeHtml(psTiers[1].toUpperCase())}</text>
+      <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="#f87171" font-size="10.5" font-weight="700" opacity="0.85">PROJECTED ${escapeHtml(psTiers[0].toUpperCase())} ▶</text>`;
+
   svg.innerHTML = `
-    <rect x="${ml}" y="${mt}" width="${Math.max(0, cutX - ml).toFixed(1)}" height="${plotH}" fill="rgba(16, 185, 129, 0.07)" />
-    <rect x="${cutX.toFixed(1)}" y="${mt}" width="${Math.max(0, ml + plotW - cutX).toFixed(1)}" height="${plotH}" fill="rgba(239, 68, 68, 0.08)" />
-    ${bubble > 0 ? `<rect x="${bLeftX.toFixed(1)}" y="${mt}" width="${Math.max(0, bRightX - bLeftX).toFixed(1)}" height="${plotH}" fill="rgba(245, 158, 11, 0.13)" />` : ""}
-    <text x="${ml + 8}" y="${mt + 15}" fill="#34d399" font-size="10.5" font-weight="700" opacity="0.85">◀ PROJECTED GTD</text>
-    <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="#f87171" font-size="10.5" font-weight="700" opacity="0.85">PROJECTED PRO ▶</text>
+    ${zoneHtml}
     ${gridHtml}
     <line x1="${ml}" y1="${mt + plotH}" x2="${ml + plotW}" y2="${mt + plotH}" stroke="#324461" />
     <line x1="${meanX.toFixed(1)}" y1="${mt}" x2="${meanX.toFixed(1)}" y2="${mt + plotH}" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.65" />
@@ -1578,6 +2091,15 @@ function renderPreseasonDistributionChart(ev) {
       <rect x="${(cutX - 34).toFixed(1)}" y="4" width="68" height="20" rx="5" fill="#f59e0b" />
       <text x="${cutX.toFixed(1)}" y="17.5" text-anchor="middle" fill="#0b0f17" font-size="11" font-weight="800" font-family="Consolas, monospace">⇄ ${cutoff.toFixed(1)}</text>
     </g>
+    ${
+      isThree
+        ? `<g id="psGoalpostHandleLower" style="cursor: ew-resize;">
+            <line x1="${cutLoX.toFixed(1)}" y1="${mt - 4}" x2="${cutLoX.toFixed(1)}" y2="${mt + plotH}" stroke="#38bdf8" stroke-width="2.5" />
+            <rect x="${(cutLoX - 34).toFixed(1)}" y="4" width="68" height="20" rx="5" fill="#38bdf8" />
+            <text x="${cutLoX.toFixed(1)}" y="17.5" text-anchor="middle" fill="#0b0f17" font-size="11" font-weight="800" font-family="Consolas, monospace">⇄ ${cutoffLo.toFixed(1)}</text>
+          </g>`
+        : ""
+    }
   `;
 
   svg._scoreOfX = scoreOfX;
@@ -1588,10 +2110,11 @@ function renderPreseasonDistributionChart(ev) {
     const d = drvMap.get(node.dataset.driverKey);
     if (!d) return;
     node.addEventListener("mouseenter", (e) => {
+      const st = tierStyle(d.assigned_class, psTiers);
       tooltip.innerHTML = `
         <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:4px;">
           <strong>#${d.rank} ${escapeHtml(d.driver_name)}</strong>
-          <span style="color:${d.assigned_class === "GTD Pro" ? "#f87171" : "#34d399"};font-weight:700;">${d.assigned_class}</span>
+          <span style="color:${st.text};font-weight:700;">${escapeHtml(d.assigned_class)}</span>
         </div>
         <div style="font-family:Consolas,monospace;font-size:12px;margin-bottom:4px;">
           Ballpark: <strong>${d.final_score.toFixed(2)}</strong> (${d.delta_to_cutoff >= 0 ? "+" : ""}${d.delta_to_cutoff.toFixed(2)} vs Benchmark)
@@ -1611,8 +2134,21 @@ function renderPreseasonDistributionChart(ev) {
   if (handle) {
     handle.addEventListener("mousedown", (e) => {
       e.preventDefault();
-      state.draggingPsGoalpost = true;
+      state.draggingPsGoalpost = "upper";
       state.preseasonConfig.goalpost_mode = "manual";
+      state.preseasonConfig.manual_cutoff = cutoff;
+      if (isThree) state.preseasonConfig.manual_cutoff_lower = cutoffLo;
+      syncPreseasonControls(state.preseasonConfig);
+    });
+  }
+  const handleLo = $("psGoalpostHandleLower");
+  if (handleLo) {
+    handleLo.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      state.draggingPsGoalpost = "lower";
+      state.preseasonConfig.goalpost_mode = "manual";
+      state.preseasonConfig.manual_cutoff = cutoff;
+      state.preseasonConfig.manual_cutoff_lower = cutoffLo;
       syncPreseasonControls(state.preseasonConfig);
     });
   }
@@ -1638,7 +2174,9 @@ function renderPreseasonTrendChart(ev) {
   const plotW = width - ml - mr;
   const plotH = height - mt - mb;
 
-  const vals = hist.flatMap((h) => [h.cutoff, h.mean]);
+  const psTiers = preseasonTiers();
+  const isThree = psTiers.length === 3 && hist.some((h) => h.cutoff_lower !== null && h.cutoff_lower !== undefined);
+  const vals = hist.flatMap((h) => (isThree && h.cutoff_lower != null ? [h.cutoff, h.cutoff_lower, h.mean] : [h.cutoff, h.mean]));
   const yMin = Math.max(50, Math.floor(Math.min(...vals) - 4));
   const yMax = Math.min(100, Math.ceil(Math.max(...vals) + 4));
   const ySpan = Math.max(yMax - yMin, 8);
@@ -1657,6 +2195,9 @@ function renderPreseasonTrendChart(ev) {
   }
 
   const gpPts = hist.map((h, i) => `${xOf(i).toFixed(1)},${yOf(h.cutoff).toFixed(1)}`).join(" ");
+  const gpLoPts = isThree
+    ? hist.map((h, i) => `${xOf(i).toFixed(1)},${yOf(h.cutoff_lower ?? h.cutoff).toFixed(1)}`).join(" ")
+    : "";
   const meanPts = hist.map((h, i) => `${xOf(i).toFixed(1)},${yOf(h.mean).toFixed(1)}`).join(" ");
 
   const dotsHtml = hist
@@ -1664,10 +2205,18 @@ function renderPreseasonTrendChart(ev) {
       const cx = xOf(i);
       const cyGp = yOf(h.cutoff);
       const cyMean = yOf(h.mean);
+      let loHtml = "";
+      if (isThree && h.cutoff_lower != null) {
+        const cyLo = yOf(h.cutoff_lower);
+        loHtml = `
+          <circle cx="${cx.toFixed(1)}" cy="${cyLo.toFixed(1)}" r="4" fill="#38bdf8" stroke="#0b0f17" stroke-width="1.5" />
+          <text x="${cx.toFixed(1)}" y="${(cyLo + 13).toFixed(1)}" text-anchor="middle" fill="#7dd3fc" font-size="9.5" font-weight="700" font-family="Consolas, monospace">${Number(h.cutoff_lower).toFixed(1)}</text>`;
+      }
       return `
         <circle cx="${cx.toFixed(1)}" cy="${cyMean.toFixed(1)}" r="3" fill="#94a3b8" />
         <circle cx="${cx.toFixed(1)}" cy="${cyGp.toFixed(1)}" r="4.5" fill="#f59e0b" stroke="#0b0f17" stroke-width="1.5" />
         <text x="${cx.toFixed(1)}" y="${(cyGp - 9).toFixed(1)}" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="700" font-family="Consolas, monospace">${h.cutoff.toFixed(1)}</text>
+        ${loHtml}
         <text x="${cx.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="#93a4be" font-size="10.5">T${h.round_number}</text>`;
     })
     .join("");
@@ -1675,13 +2224,23 @@ function renderPreseasonTrendChart(ev) {
   svg.innerHTML = `
     ${gridHtml}
     ${hist.length > 1 ? `<polyline fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3" points="${meanPts}" />` : ""}
+    ${isThree && hist.length > 1 ? `<polyline fill="none" stroke="#38bdf8" stroke-width="2.2" points="${gpLoPts}" />` : ""}
     ${hist.length > 1 ? `<polyline fill="none" stroke="#f59e0b" stroke-width="2.4" points="${gpPts}" />` : ""}
     ${dotsHtml}
     <g font-size="10" fill="#93a4be">
-      <line x1="${ml}" y1="10" x2="${ml + 14}" y2="10" stroke="#f59e0b" stroke-width="2.4" />
-      <text x="${ml + 18}" y="13">Benchmark</text>
-      <line x1="${ml + 78}" y1="10" x2="${ml + 92}" y2="10" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3" />
-      <text x="${ml + 96}" y="13">Mean</text>
+      ${
+        isThree
+          ? `<line x1="${ml}" y1="10" x2="${ml + 12}" y2="10" stroke="#f59e0b" stroke-width="2.4" />
+             <text x="${ml + 16}" y="13">${escapeHtml(psTiers[0])}</text>
+             <line x1="${ml + 48}" y1="10" x2="${ml + 60}" y2="10" stroke="#38bdf8" stroke-width="2.2" />
+             <text x="${ml + 64}" y="13">${escapeHtml(psTiers[1])}</text>
+             <line x1="${ml + 114}" y1="10" x2="${ml + 126}" y2="10" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3" />
+             <text x="${ml + 130}" y="13">Mean</text>`
+          : `<line x1="${ml}" y1="10" x2="${ml + 14}" y2="10" stroke="#f59e0b" stroke-width="2.4" />
+             <text x="${ml + 18}" y="13">Benchmark</text>
+             <line x1="${ml + 78}" y1="10" x2="${ml + 92}" y2="10" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3" />
+             <text x="${ml + 96}" y="13">Mean</text>`
+      }
     </g>
   `;
 }
@@ -1693,10 +2252,12 @@ function renderPreseasonTable(ev) {
   $("psTableWrap").classList.toggle("hidden", !hasDrivers);
   if (!hasDrivers) return;
 
+  const psTiers = preseasonTiers();
   const q = state.psSearch.trim().toLowerCase();
   const filtered = drivers.filter((d) => {
-    if (state.psFilter === "pro" && d.assigned_class !== "GTD Pro") return false;
-    if (state.psFilter === "gtd" && d.assigned_class !== "GTD") return false;
+    if (state.psFilter.startsWith("tier:")) {
+      if (d.assigned_class !== state.psFilter.slice(5)) return false;
+    }
     if (state.psFilter === "bubble" && !d.on_bubble) return false;
     if (q) {
       const hay = `${d.driver_name} ${d.car_name} ${d.cust_id || ""}`.toLowerCase();
@@ -1721,8 +2282,9 @@ function renderPreseasonTable(ev) {
   const tbody = $("psTbody");
   tbody.innerHTML = filtered
     .map((d) => {
-      const isPro = d.assigned_class === "GTD Pro";
-      const barColor = isPro ? "#ef4444" : "#10b981";
+      const asgStyle = tierStyle(d.assigned_class, psTiers);
+      const curStyle = tierStyle(d.current_league_class, psTiers);
+      const barColor = asgStyle.color;
       const deltaCls = d.on_bubble ? "delta-bubble" : d.delta_to_cutoff >= 0 ? "delta-pos" : "delta-neg";
       const pDef = d.avg_pace_deficit_pct !== null ? `+${d.avg_pace_deficit_pct.toFixed(2)}%` : "No Lap";
       return `
@@ -1741,11 +2303,11 @@ function renderPreseasonTable(ev) {
           <td>
             ${
               d.current_league_class
-                ? `<span class="class-badge ${d.current_league_class === "GTD Pro" ? "class-pro" : "class-gtd"}">${escapeHtml(d.current_league_class)}</span>`
+                ? `<span class="class-badge ${curStyle.badgeCls}">${escapeHtml(d.current_league_class)}</span>`
                 : `<span class="class-badge class-unassigned">Unassigned</span>`
             }
           </td>
-          <td><span class="class-badge ${isPro ? "class-pro" : "class-gtd"}">${d.assigned_class}</span></td>
+          <td><span class="class-badge ${asgStyle.badgeCls}">${escapeHtml(d.assigned_class)}</span></td>
           <td class="num">
             <div class="score-cell">
               <span class="score-main">${d.final_score.toFixed(2)}</span>
@@ -1754,7 +2316,7 @@ function renderPreseasonTable(ev) {
           </td>
           <td class="num ${deltaCls}">
             ${d.delta_to_cutoff >= 0 ? "+" : ""}${d.delta_to_cutoff.toFixed(2)}
-            ${d.on_bubble ? `<div class="score-sub" style="color:#fbbf24;">BUBBLE</div>` : ""}
+            ${d.on_bubble ? `<div class="score-sub" style="color:#fbbf24;">BUBBLE</div>` : psTiers.length === 3 && d.nearest_cutoff_label ? `<div class="score-sub">${escapeHtml(d.nearest_cutoff_label)}</div>` : ""}
           </td>
           <td class="num">
             <div>${d.pace_score !== null ? d.pace_score.toFixed(1) : "--"}</div>
@@ -1780,7 +2342,9 @@ function renderPreseasonTable(ev) {
       const data = await api().set_driver_active(
         state.activeSeason,
         btn.dataset.driverKey,
-        false
+        false,
+        "GT3",
+        state.activeSeries
       );
       applyFullState(data);
     });
@@ -1828,9 +2392,13 @@ function renderPreseasonSessionsTab() {
 
   list.querySelectorAll(".ps-sess-toggle").forEach((cb) => {
     cb.addEventListener("change", async () => {
-      const data = await api().update_session(state.activeSeason, Number(cb.dataset.id), {
-        included: cb.checked,
-      });
+      const data = await api().update_session(
+        state.activeSeason,
+        Number(cb.dataset.id),
+        { included: cb.checked },
+        state.activeClass,
+        state.activeSeries
+      );
       applyFullState(data);
     });
   });
@@ -1842,7 +2410,12 @@ function renderPreseasonSessionsTab() {
   list.querySelectorAll(".btn-ps-del-sess").forEach((btn) => {
     btn.addEventListener("click", async () => {
       if (!confirm("Delete this pre-season testing session?")) return;
-      const data = await api().delete_session(state.activeSeason, Number(btn.dataset.id));
+      const data = await api().delete_session(
+        state.activeSeason,
+        Number(btn.dataset.id),
+        state.activeClass,
+        state.activeSeries
+      );
       applyFullState(data);
       showToast("Testing session deleted.");
     });
@@ -1854,7 +2427,12 @@ function renderPreseasonSessionsTab() {
 async function triggerFileImport(forcedType = null) {
   const stype = forcedType || (state.workspace === "preseason" ? "preseason" : "race");
   try {
-    const res = await api().pick_and_preview_file(state.activeSeason, stype, state.activeClass);
+    const res = await api().pick_and_preview_file(
+      state.activeSeason,
+      stype,
+      state.activeClass,
+      state.activeSeries
+    );
     if (!res || res.cancelled) return;
     showImportPreviewModal(res);
   } catch (err) {
@@ -1901,16 +2479,17 @@ function showImportPreviewModal(res) {
 
   toggleImportModeFields();
 
-  // Car classes & automatic IMSA class routing
+  // Car classes & automatic series class routing
   const clsSel = $("importClassFilter");
   const classes = p.available_classes || [];
   const imsaCounts = p.detected_imsa_classes || {};
   const imsaEntries = Object.entries(imsaCounts).filter(([, cnt]) => cnt > 0);
+  const sShort = activeSeriesShort();
 
   const clsOpts = [];
   if (imsaEntries.length > 1) {
     const summary = imsaEntries.map(([k, v]) => `${v} ${k}`).join(" · ");
-    clsOpts.push(`<option value="__auto_imsa__">Auto-Classify All IMSA Classes (${summary})</option>`);
+    clsOpts.push(`<option value="__auto_imsa__">Auto-Classify All ${escapeHtml(sShort)} Classes (${summary})</option>`);
     imsaEntries.forEach(([k, v]) => {
       clsOpts.push(`<option value="__imsa_${k}__">${k} Drivers Only (${v})</option>`);
     });
@@ -1918,7 +2497,7 @@ function showImportPreviewModal(res) {
     const [k, v] = imsaEntries[0];
     clsOpts.push(`<option value="__auto_imsa__">Auto-Classify → ${k} (${v} drivers)</option>`);
   }
-  clsOpts.push(`<option value="__all__">Keep All Together in ${state.activeClass} (${p.entry_count} drivers)</option>`);
+  clsOpts.push(`<option value="__all__">Keep All Together in ${escapeHtml(state.activeClass)} (${p.entry_count} drivers)</option>`);
   classes.forEach((c) => {
     clsOpts.push(`<option value="${escapeHtml(c)}">Filter Raw Class: ${escapeHtml(c)}</option>`);
   });
@@ -1988,11 +2567,13 @@ function openDriverInspector(driverKey) {
   state.activeDriverKey = driverKey;
   $("drvName").textContent = d.driver_name;
 
-  const gt3 = isGt3Class();
+  const tiers = activeTiers();
+  const tiered = tiers.length >= 2;
   const badge = $("drvClassBadge");
-  if (gt3) {
+  if (tiered) {
+    const st = tierStyle(d.assigned_class, tiers);
     badge.textContent = d.assigned_class;
-    badge.className = `class-badge ${d.assigned_class === "GTD Pro" ? "class-pro" : "class-gtd"}`;
+    badge.className = `class-badge ${st.badgeCls}`;
   } else {
     badge.textContent = state.activeClass;
     badge.className = "class-badge class-unassigned";
@@ -2000,10 +2581,10 @@ function openDriverInspector(driverKey) {
 
   const moveBadge = $("drvMoveBadge");
   const prevLbl = d.prev_season_name || "prior season";
-  if (gt3 && d.movement === "promoted") {
+  if (tiered && d.movement === "promoted") {
     moveBadge.textContent = `▲ Promoted vs ${prevLbl}`;
     moveBadge.className = "badge badge-up";
-  } else if (gt3 && d.movement === "relegated") {
+  } else if (tiered && d.movement === "relegated") {
     moveBadge.textContent = `▼ Relegated vs ${prevLbl}`;
     moveBadge.className = "badge badge-down";
   } else {
@@ -2011,7 +2592,7 @@ function openDriverInspector(driverKey) {
   }
 
   const moveNote = $("drvMovementNote");
-  if (gt3 && d.movement_reason) {
+  if (tiered && d.movement_reason) {
     moveNote.textContent = `Season-over-Season Comparison: ${d.movement_reason}`;
     moveNote.classList.remove("hidden");
   } else {
@@ -2022,7 +2603,7 @@ function openDriverInspector(driverKey) {
     d.cust_id ? `Cust ID #${d.cust_id}` : null,
     d.car_name || null,
     d.latest_irating ? `${d.latest_irating} iRating` : null,
-    gt3 ? `Calculated: ${d.calculated_class}` : `Class: ${state.activeClass}`,
+    tiered ? `Calculated: ${d.calculated_class}` : `Class: ${state.activeClass}`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -2032,7 +2613,7 @@ function openDriverInspector(driverKey) {
   $("drvKpis").innerHTML = `
     <div class="driver-kpi"><span>Final Score</span><strong>${d.final_score.toFixed(2)}</strong></div>
     ${
-      gt3
+      tiered
         ? `<div class="driver-kpi"><span>vs Benchmark</span><strong style="color:${d.delta_to_cutoff >= 0 ? "#f87171" : "#34d399"}">${d.delta_to_cutoff >= 0 ? "+" : ""}${d.delta_to_cutoff.toFixed(2)}</strong></div>`
         : `<div class="driver-kpi"><span>Gap to #1</span><strong style="color:#fbbf24">${gapStr}</strong></div>`
     }
@@ -2078,7 +2659,7 @@ function openDriverInspector(driverKey) {
 
 async function openSessionEditor(sessionId) {
   try {
-    const sess = await api().get_session_details(sessionId);
+    const sess = await api().get_session_details(sessionId, state.activeSeries);
     state.activeSessionId = sessionId;
     $("sessModalTitle").textContent = `Round ${sess.round_number}: ${sess.event_name}`;
     $("sessModalSub").textContent = `${sess.track_name || "Track"} · ${sess.event_date || ""} · Edit any field and click Save Row`;
@@ -2111,7 +2692,13 @@ async function openSessionEditor(sessionId) {
         row.querySelectorAll("input[data-f]").forEach((inp) => {
           updates[inp.dataset.f] = inp.value.trim();
         });
-        const data = await api().update_entry(state.activeSeason, eid, updates, state.activeClass);
+        const data = await api().update_entry(
+          state.activeSeason,
+          eid,
+          updates,
+          state.activeClass,
+          state.activeSeries
+        );
         applyFullState(data);
         showToast("Entry updated & scores recalculated.", "success");
       });
@@ -2121,7 +2708,12 @@ async function openSessionEditor(sessionId) {
       btn.addEventListener("click", async () => {
         const row = btn.closest("tr");
         const eid = Number(row.dataset.entryId);
-        const data = await api().delete_entry(state.activeSeason, eid, state.activeClass);
+        const data = await api().delete_entry(
+          state.activeSeason,
+          eid,
+          state.activeClass,
+          state.activeSeries
+        );
         applyFullState(data);
         row.remove();
         showToast("Driver entry removed.");
@@ -2140,8 +2732,9 @@ function openPowerRankingStudio(mode = null) {
   const targetMode = mode || state.workspace;
   state.prMode = targetMode === "preseason" ? "preseason" : "season";
   const isPre = state.prMode === "preseason";
-  const cls = isPre ? "GT3" : state.activeClass;
-  const isGt3 = cls === "GT3";
+  const cls = isPre ? ((state.seriesMeta && state.seriesMeta.preseason_class_id) || "GT3") : state.activeClass;
+  const tiers = isPre ? preseasonTiers() : activeTiers();
+  const hasTiers = tiers.length >= 2;
 
   const sessionsList = isPre ? state.preseasonSessions : state.sessions;
   const evalMap = isPre ? state.preseasonSessionEvaluations : state.sessionEvaluations;
@@ -2160,7 +2753,11 @@ function openPowerRankingStudio(mode = null) {
   sel.innerHTML = opts.join("");
   sel.value = curScope;
 
-  $("prLayoutWrap").classList.toggle("hidden", !isGt3);
+  $("prLayoutWrap").classList.toggle("hidden", !hasTiers);
+  if (hasTiers) {
+    const splitOpt = $("prLayoutSelect").querySelector('option[value="split"]');
+    if (splitOpt) splitOpt.textContent = `Split by Current Tier (${tiers.join(" / ")})`;
+  }
   $("prTitleInput").value = "";
   $("prTitleInput").placeholder = `Auto (e.g. ${cls} POWER RANKINGS — FULL SEASON)`;
 
@@ -2170,7 +2767,9 @@ function openPowerRankingStudio(mode = null) {
 
 function getPowerRankingRenderOptions() {
   const isPre = state.prMode === "preseason";
-  const cls = isPre ? "GT3" : state.activeClass;
+  const cls = isPre ? ((state.seriesMeta && state.seriesMeta.preseason_class_id) || "GT3") : state.activeClass;
+  const tiers = isPre ? preseasonTiers() : activeTiers();
+  const hasTiers = tiers.length >= 2;
   const scopeVal = $("prScopeSelect").value || "all";
   const evalMap = isPre ? state.preseasonSessionEvaluations : state.sessionEvaluations;
   const fullEval = isPre ? state.preseasonEvaluation : state.evaluation;
@@ -2191,7 +2790,6 @@ function getPowerRankingRenderOptions() {
     scopeSub = [sm.event_date].filter(Boolean).join(" · ");
     fileSlug = `${cls}_${isPre ? "Test" : "Round"}${sm.round_number}_${trackLbl}`;
 
-    // Locate the immediately preceding round/test for week-to-week movement arrows
     const sessList = (isPre ? state.preseasonSessions : state.sessions)
       .filter((s) => evalMap[String(s.id)])
       .sort((a, b) => (a.round_number - b.round_number) || (a.id - b.id));
@@ -2201,21 +2799,24 @@ function getPowerRankingRenderOptions() {
     }
   }
 
-  const theme = $("prThemeSelect").value || "eor_imsa";
-  $("prColorWrap").classList.toggle("hidden", theme !== "eor_imsa");
+  const theme = $("prThemeSelect").value || "broadcast";
+  $("prColorWrap").classList.toggle("hidden", theme === "dark");
 
   return {
     evaluation,
     seasonEvaluation: fullEval,
     prevEvaluation,
+    seriesId: state.activeSeries,
+    seriesName: activeSeriesName(),
     seriesClass: cls,
+    tiers,
     seasonName: state.activeSeason,
     scopeTitle,
     scopeSub,
     mode: state.prMode,
     theme,
     colorMode: $("prColorSelect").value || "manufacturer",
-    layout: cls === "GT3" ? $("prLayoutSelect").value : "ladder",
+    layout: hasTiers ? $("prLayoutSelect").value : "ladder",
     showSubScores: $("prShowSubScores").checked,
     customTitle: $("prTitleInput").value.trim(),
     isSingleRace: scopeVal !== "all",
@@ -2242,15 +2843,20 @@ function bindEvents() {
     });
   });
 
+  // Series selector (IMSA / WEC / GTWC)
+  document.querySelectorAll("#seriesSwitch .series-btn").forEach((btn) => {
+    btn.addEventListener("click", () => switchSeries(btn.dataset.series));
+  });
+
   // Season selector & creation
   $("seasonSelect").addEventListener("change", async (e) => {
-    const data = await api().get_state(e.target.value, state.activeClass);
+    const data = await api().get_state(e.target.value, state.activeClass, state.activeSeries);
     applyFullState(data);
   });
 
   $("btnNewSeason").addEventListener("click", () => {
     openPromptModal("Create New Season", "Season Name", `Season ${state.seasons.length + 1}`, async (val) => {
-      const data = await api().create_season(val, state.activeClass);
+      const data = await api().create_season(val, state.activeClass, state.activeSeries);
       applyFullState(data);
       showToast(`Created season '${val}'.`, "success");
     });
@@ -2259,7 +2865,12 @@ function bindEvents() {
   $("btnRenameSeason").addEventListener("click", () => {
     openPromptModal("Rename Season", "New Season Name", state.activeSeason, async (val) => {
       if (val === state.activeSeason) return;
-      const data = await api().rename_season(state.activeSeason, val, state.activeClass);
+      const data = await api().rename_season(
+        state.activeSeason,
+        val,
+        state.activeClass,
+        state.activeSeries
+      );
       applyFullState(data);
     });
   });
@@ -2269,21 +2880,16 @@ function bindEvents() {
     const totRaces = Object.values(state.classCounts || {}).reduce((a, b) => a + b, 0);
     const psCnt = state.preseasonSessions.length;
     const msg =
-      `Delete season "${target}"?\n\n` +
-      `This will permanently remove ${totRaces} race round(s) across GT3/LMP2/GTP and ${psCnt} pre-season test session(s) in this season. ` +
-      `(Your League Roster driver list will remain intact.)`;
+      `Delete ${activeSeriesName()} season "${target}"?\n\n` +
+      `This will permanently remove ${totRaces} race round(s) and ${psCnt} pre-season test session(s) in this series. ` +
+      `(Other series and your League Roster driver list will remain intact.)`;
     if (!confirm(msg)) return;
     try {
-      const data = await api().delete_season(target, state.activeClass);
+      const data = await api().delete_season(target, state.activeClass, state.activeSeries);
       applyFullState(data);
     } catch (err) {
       showToast(`Failed to delete season: ${err}`, "error");
     }
-  });
-
-  // Top-level class & workspace switcher (GT3 / LMP2 / GTP / Pre-Season)
-  document.querySelectorAll("#workspaceModeSwitch .mode-btn").forEach((btn) => {
-    btn.addEventListener("click", () => switchView(btn.dataset.view));
   });
 
   // Import triggers
@@ -2296,7 +2902,7 @@ function bindEvents() {
   // Sample loaders
   const loadSampleSeason = async () => {
     try {
-      const data = await api().load_sample_season("EOR Demo Season");
+      const data = await api().load_sample_season(`${activeSeriesShort()} Demo Season`, state.activeSeries);
       applyFullState(data);
     } catch (err) {
       showToast(`Failed to load sample season: ${err}`, "error");
@@ -2304,7 +2910,7 @@ function bindEvents() {
   };
   const loadSamplePreseason = async () => {
     try {
-      const data = await api().load_sample_preseason(state.activeSeason);
+      const data = await api().load_sample_preseason(state.activeSeason, state.activeSeries);
       applyFullState(data);
     } catch (err) {
       showToast(`Failed to load sample pre-season test: ${err}`, "error");
@@ -2330,7 +2936,8 @@ function bindEvents() {
       state.importPreview.file_path,
       e.target.value,
       stype,
-      state.activeClass
+      state.activeClass,
+      state.activeSeries
     );
     state.importPreview = res;
     renderImportPreviewTable(res.preview);
@@ -2345,6 +2952,7 @@ function bindEvents() {
       car_class_filter: $("importClassFilter").value,
       session_type: mode === "preseason" ? "preseason" : "race",
       series_class: state.activeClass,
+      series_id: state.activeSeries,
       merge_quali_session_id: isMerge ? Number($("importMergeTarget").value) : null,
       round_number: Number($("importRoundNum").value) || 1,
       event_name: $("importEventName").value.trim(),
@@ -2352,7 +2960,7 @@ function bindEvents() {
       event_date: $("importEventDate").value.trim(),
     };
     try {
-      const data = await api().commit_import(state.activeSeason, payload);
+      const data = await api().commit_import(state.activeSeason, payload, state.activeSeries);
       closeModal("importModal");
       applyFullState(data);
     } catch (err) {
@@ -2385,7 +2993,7 @@ function bindEvents() {
 
   $("btnSavePrPng").addEventListener("click", async () => {
     const opts = getPowerRankingRenderOptions();
-    const safeName = `EOR_Power_Rankings_${state.activeSeason}_${opts.fileSlug}`
+    const safeName = `${activeSeriesShort()}_Power_Rankings_${state.activeSeason}_${opts.fileSlug}`
       .replace(/[^a-zA-Z0-9_-]+/g, "_")
       .replace(/_+/g, "_");
     const dataUrl = $("prCanvas").toDataURL("image/png");
@@ -2431,7 +3039,8 @@ function bindEvents() {
           fmt,
           state.workspace,
           sessionId,
-          state.activeClass
+          state.activeClass,
+          state.activeSeries
         );
         if (fmt === "discord" && res.ok) {
           $("discordTextarea").value = res.text;
@@ -2447,7 +3056,7 @@ function bindEvents() {
 
   // Pre-Season Testing controls
   $("btnResetPreseasonConfig").addEventListener("click", async () => {
-    const data = await api().reset_preseason_config(state.activeSeason);
+    const data = await api().reset_preseason_config(state.activeSeason, state.activeSeries);
     applyFullState(data);
     showToast("Reset pre-season testing weights & benchmark to defaults.");
   });
@@ -2456,8 +3065,11 @@ function bindEvents() {
     "ps_weight_pace",
     "ps_weight_irating",
     "ps_pro_percentile_pct",
+    "ps_pro_am_percentile_pct",
     "ps_stddev_offset",
+    "ps_stddev_offset_lower",
     "ps_manual_cutoff",
+    "ps_manual_cutoff_lower",
     "ps_bubble_margin",
     "ps_rolling_window",
   ].forEach((id) => {
@@ -2503,15 +3115,6 @@ function bindEvents() {
     renderPreseasonTable(getActivePreseasonEval());
   });
 
-  document.querySelectorAll("#psFilterChips .chip").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      document.querySelectorAll("#psFilterChips .chip").forEach((c) => c.classList.remove("active"));
-      chip.classList.add("active");
-      state.psFilter = chip.dataset.filter;
-      renderPreseasonTable(getActivePreseasonEval());
-    });
-  });
-
   document.querySelectorAll("#psTable th[data-ps-sort]").forEach((th) => {
     th.addEventListener("click", () => {
       const f = th.dataset.psSort;
@@ -2527,7 +3130,11 @@ function bindEvents() {
 
   $("btnPsSyncUnassigned").addEventListener("click", async () => {
     try {
-      const data = await api().sync_roster_from_preseason(state.activeSeason, true);
+      const data = await api().sync_roster_from_preseason(
+        state.activeSeason,
+        true,
+        state.activeSeries
+      );
       applyFullState(data);
     } catch (err) {
       showToast(`Sync failed: ${err}`, "error");
@@ -2539,7 +3146,11 @@ function bindEvents() {
       return;
     }
     try {
-      const data = await api().sync_roster_from_preseason(state.activeSeason, false);
+      const data = await api().sync_roster_from_preseason(
+        state.activeSeason,
+        false,
+        state.activeSeries
+      );
       applyFullState(data);
     } catch (err) {
       showToast(`Sync failed: ${err}`, "error");
@@ -2570,14 +3181,24 @@ function bindEvents() {
   $("btnSavePreset").addEventListener("click", () => {
     openPromptModal("Save Weight Preset", "Preset Name", "Custom League Weights", async (val) => {
       state.config = readConfigFromControls();
-      const data = await api().save_preset(state.activeSeason, val, state.config, state.activeClass);
+      const data = await api().save_preset(
+        state.activeSeason,
+        val,
+        state.config,
+        state.activeClass,
+        state.activeSeries
+      );
       applyFullState(data);
       showToast(`Saved preset '${val}'.`, "success");
     });
   });
 
   $("btnResetConfig").addEventListener("click", async () => {
-    const data = await api().reset_config(state.activeSeason, state.activeClass);
+    const data = await api().reset_config(
+      state.activeSeason,
+      state.activeClass,
+      state.activeSeries
+    );
     applyFullState(data);
     showToast("Reset scoring weights & benchmark to defaults.");
   });
@@ -2593,8 +3214,11 @@ function bindEvents() {
     "subweight_pos_delta",
     "subweight_completion",
     "pro_percentile_pct",
+    "pro_am_percentile_pct",
     "stddev_offset",
+    "stddev_offset_lower",
     "manual_cutoff",
+    "manual_cutoff_lower",
     "bubble_margin",
     "rolling_window",
     "recency_decay",
@@ -2631,38 +3255,56 @@ function bindEvents() {
     });
   });
 
-  // Draggable Goalpost mousemove / mouseup on window (Season & Pre-Season)
+  // Draggable Goalpost mousemove / mouseup on window (Season & Pre-Season, 2-tier & 3-tier)
   window.addEventListener("mousemove", (e) => {
     if (state.draggingGoalpost) {
       const svg = $("distChartSvg");
       if (!svg._scoreOfX) return;
       const rect = svg.getBoundingClientRect();
       const px = e.clientX - rect.left;
-      const newCutoff = Math.round(svg._scoreOfX(px) * 2) / 2;
-      $("manual_cutoff").value = newCutoff;
+      const rawCutoff = Math.round(svg._scoreOfX(px) * 2) / 2;
       state.config.goalpost_mode = "manual";
-      state.config.manual_cutoff = newCutoff;
+      if (state.draggingGoalpost === "lower") {
+        const maxLo = Math.max(50, Number(state.config.manual_cutoff) - 0.5);
+        const clamped = Math.min(maxLo, Math.max(50, rawCutoff));
+        $("manual_cutoff_lower").value = clamped;
+        state.config.manual_cutoff_lower = clamped;
+      } else {
+        const minHi = activeTiers().length === 3 ? Math.min(98, Number(state.config.manual_cutoff_lower ?? 50) + 0.5) : 50;
+        const clamped = Math.max(minHi, Math.min(98, rawCutoff));
+        $("manual_cutoff").value = clamped;
+        state.config.manual_cutoff = clamped;
+      }
       scheduleConfigPreview();
     } else if (state.draggingPsGoalpost) {
       const svg = $("psDistChartSvg");
       if (!svg._scoreOfX) return;
       const rect = svg.getBoundingClientRect();
       const px = e.clientX - rect.left;
-      const newCutoff = Math.round(svg._scoreOfX(px) * 2) / 2;
-      $("ps_manual_cutoff").value = newCutoff;
+      const rawCutoff = Math.round(svg._scoreOfX(px) * 2) / 2;
       state.preseasonConfig.goalpost_mode = "manual";
-      state.preseasonConfig.manual_cutoff = newCutoff;
+      if (state.draggingPsGoalpost === "lower") {
+        const maxLo = Math.max(50, Number(state.preseasonConfig.manual_cutoff) - 0.5);
+        const clamped = Math.min(maxLo, Math.max(50, rawCutoff));
+        $("ps_manual_cutoff_lower").value = clamped;
+        state.preseasonConfig.manual_cutoff_lower = clamped;
+      } else {
+        const minHi = preseasonTiers().length === 3 ? Math.min(98, Number(state.preseasonConfig.manual_cutoff_lower ?? 50) + 0.5) : 50;
+        const clamped = Math.max(minHi, Math.min(98, rawCutoff));
+        $("ps_manual_cutoff").value = clamped;
+        state.preseasonConfig.manual_cutoff = clamped;
+      }
       schedulePreseasonPreview();
     }
   });
 
   window.addEventListener("mouseup", () => {
     if (state.draggingGoalpost) {
-      state.draggingGoalpost = false;
+      state.draggingGoalpost = null;
       commitConfigSave();
     }
     if (state.draggingPsGoalpost) {
-      state.draggingPsGoalpost = false;
+      state.draggingPsGoalpost = null;
       commitPreseasonSave();
     }
   });
@@ -2695,18 +3337,14 @@ function bindEvents() {
     renderLeagueRosterTab();
   });
 
-  document.querySelectorAll("#leagueRosterFilterChips .chip").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      document.querySelectorAll("#leagueRosterFilterChips .chip").forEach((c) => c.classList.remove("active"));
-      chip.classList.add("active");
-      state.leagueRosterFilter = chip.dataset.filter;
-      renderLeagueRosterTab();
-    });
-  });
-
   $("btnSyncUnassigned").addEventListener("click", async () => {
     try {
-      const data = await api().sync_roster_from_goalpost(state.activeSeason, true);
+      const data = await api().sync_roster_from_goalpost(
+        state.activeSeason,
+        true,
+        state.activeClass,
+        state.activeSeries
+      );
       applyFullState(data);
     } catch (err) {
       showToast(`Sync failed: ${err}`, "error");
@@ -2718,7 +3356,12 @@ function bindEvents() {
       return;
     }
     try {
-      const data = await api().sync_roster_from_goalpost(state.activeSeason, false);
+      const data = await api().sync_roster_from_goalpost(
+        state.activeSeason,
+        false,
+        state.activeClass,
+        state.activeSeries
+      );
       applyFullState(data);
     } catch (err) {
       showToast(`Sync failed: ${err}`, "error");
@@ -2749,7 +3392,9 @@ function bindEvents() {
         name,
         $("addDrvCustId").value.trim() || null,
         $("addDrvClass").value || null,
-        $("addDrvNotes").value.trim()
+        $("addDrvNotes").value.trim(),
+        state.activeClass,
+        state.activeSeries
       );
       closeModal("addDriverModal");
       applyFullState(data);
@@ -2758,19 +3403,10 @@ function bindEvents() {
     }
   });
 
-  // Roster Search & Filter Chips
+  // Roster Search
   $("driverSearch").addEventListener("input", (e) => {
     state.rosterSearch = e.target.value;
     renderRosterTable(getActiveSeasonEval());
-  });
-
-  document.querySelectorAll("#rosterFilterChips .chip").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      document.querySelectorAll("#rosterFilterChips .chip").forEach((c) => c.classList.remove("active"));
-      chip.classList.add("active");
-      state.rosterFilter = chip.dataset.filter;
-      renderRosterTable(getActiveSeasonEval());
-    });
   });
 
   // Sortable columns
@@ -2802,7 +3438,8 @@ function bindEvents() {
         drv ? drv.driver_name : null,
         $("drvCurrentLeagueClass").value || null,
         $("drvActiveStatus").value === "active",
-        state.activeClass
+        state.activeClass,
+        state.activeSeries
       );
       closeModal("driverModal");
       applyFullState(data);
@@ -2857,7 +3494,8 @@ function bindEvents() {
           String(reader.result || ""),
           null,
           stype,
-          state.activeClass
+          state.activeClass,
+          state.activeSeries
         );
         showImportPreviewModal(res);
       } catch (err) {

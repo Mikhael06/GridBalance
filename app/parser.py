@@ -1,4 +1,4 @@
-"""Robust iRacing CSV and JSON result importer for EOR GTD Distribution."""
+"""Robust iRacing CSV and JSON result importer for GridBalance."""
 
 from __future__ import annotations
 
@@ -214,6 +214,11 @@ def classify_imsa_entry(
                 "valkyrie",
                 "sc63",
                 "lmdh",
+                "lmh",
+                "hypercar",
+                "9x8",
+                "gr010",
+                "a424",
                 "919",
                 "r18",
             )
@@ -229,11 +234,12 @@ def classify_imsa_entry(
     ):
         return "LMP2"
 
-    # 3. GT3 / GTD
+    # 3. GT3 / GTD / LMGT3
     if (
-        re.search(r"\b(gt3|gtd)\b", combined)
+        re.search(r"\b(gt3|gtd|lmgt3)\b", combined)
         or "gt3" in combined
         or "gtd" in combined
+        or "lmgt3" in combined
         or any(
             kw in cn
             for kw in (
@@ -252,6 +258,8 @@ def classify_imsa_entry(
                 "911 gt3",
                 "nsx gt3",
                 "488 gt3",
+                "rc f",
+                "lexus",
                 "mp4-12c",
                 "z4 gt3",
                 "ford gt",
@@ -283,21 +291,24 @@ def detect_imsa_class_counts(
 
 
 def split_entries_by_imsa_class(
-    entries: list[RaceEntry], fallback_class: Optional[str] = "GT3"
+    entries: list[RaceEntry],
+    fallback_class: Optional[str] = "GT3",
+    allowed_classes: Optional[tuple[str, ...]] = None,
 ) -> dict[str, list[RaceEntry]]:
-    """Split entries into GTP / LMP2 / GT3 buckets (excluding OTHER) and densely re-rank Start/Finish within each class."""
+    """Split entries into class buckets (excluding OTHER / disallowed classes) and densely re-rank Start/Finish within each class."""
     from dataclasses import replace as dc_replace
 
+    target_order = tuple(allowed_classes) if allowed_classes else ("GTP", "LMP2", "GT3")
     has_any_class_info = any((e.car_class or "").strip() or (e.car_name or "").strip() for e in entries)
     eff_fallback = None if has_any_class_info else fallback_class
-    buckets: dict[str, list[RaceEntry]] = {"GTP": [], "LMP2": [], "GT3": []}
+    buckets: dict[str, list[RaceEntry]] = {cls: [] for cls in target_order}
     for e in entries:
         cls = classify_imsa_entry(e.car_class, e.car_name, fallback_class=eff_fallback)
         if cls in buckets:
             buckets[cls].append(dc_replace(e))
 
     result: dict[str, list[RaceEntry]] = {}
-    for cls in ("GTP", "LMP2", "GT3"):
+    for cls in target_order:
         grp = buckets[cls]
         if not grp:
             continue

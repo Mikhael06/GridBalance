@@ -846,5 +846,196 @@ def test_web_export_bundles_all_seasons_and_classes_for_historical_trends(tmp_pa
     assert "CONSECUTIVE_MISS_PENALTY" in html
 
 
+def test_separate_database_tables_per_series_and_full_isolation(tmp_path: Path):
+    """IMSA, WEC, and GT World Challenge must live in separate SQLite tables with zero cross-leakage."""
+    db_file = tmp_path / "multi_series.db"
+    db = Database(db_file)
+    api = DesktopAPI(db)
+
+    # Verify all 18 prefixed series tables + app_meta exist in SQLite
+    with sqlite3.connect(str(db_file)) as conn:
+        tables = {
+            row[0]
+            for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+        }
+    assert "app_meta" in tables
+    for prefix in ("imsa", "wec", "gtwc"):
+        for suffix in (
+            "seasons",
+            "sessions",
+            "entries",
+            "driver_profiles",
+            "season_driver_profiles",
+            "settings",
+        ):
+            assert f"{prefix}_{suffix}" in tables
+
+    # Populate distinct data into each series (same season name "2026 S1" to prove full table isolation)
+    imsa_state = api.load_sample_season("2026 S1", series_id="imsa")
+    assert imsa_state["active_series"] == "imsa"
+    assert imsa_state["evaluation"]["summary"]["total_drivers"] == 20
+
+    # WEC starts completely empty despite IMSA having "2026 S1"
+    wec_empty = api.switch_series("wec")
+    assert wec_empty["active_series"] == "wec"
+    assert wec_empty["sessions"] == []
+    assert wec_empty["evaluation"]["summary"]["total_drivers"] == 0
+    assert "2026 S1" not in wec_empty["seasons"]
+
+    # Load WEC sample season & customize WEC config and roster
+    wec_state = api.load_sample_season("2026 S1", series_id="wec")
+    assert wec_state["active_series"] == "wec"
+    assert wec_state["evaluation"]["goalpost"]["tiers"] == ["LMGT3 Pro", "LMGT3 Am"]
+    api.set_driver_league_class("2026 S1", "id:401001", "LMGT3 Pro", series_id="wec")
+    api.set_driver_active("2026 S1", "id:401002", False, series_id="wec")
+
+    # GTWC starts completely empty as well
+    gtwc_empty = api.switch_series("gtwc")
+    assert gtwc_empty["active_series"] == "gtwc"
+    assert gtwc_empty["sessions"] == []
+    assert gtwc_empty["evaluation"]["summary"]["total_drivers"] == 0
+
+    # Active series persists across fresh Database / DesktopAPI re-open
+    db2 = Database(db_file)
+    api2 = DesktopAPI(db2)
+    persisted = api2.get_state()
+    assert persisted["active_series"] == "gtwc"
+
+    # Switching back to IMSA confirms Elena Rostova is still active & Marcus has no WEC class in IMSA
+    imsa_check = api2.get_state("2026 S1", series_id="imsa")
+    assert imsa_check["evaluation"]["summary"]["total_drivers"] == 20
+    marcus_imsa = next(r for r in imsa_check["roster"] if r["driver_key"] == "id:401001")
+    elena_imsa = next(r for r in imsa_check["roster"] if r["driver_key"] == "id:401002")
+    assert marcus_imsa["current_league_class"] is None
+    assert elena_imsa["active"] is True
+
+    # Switching back to WEC confirms WEC's roster & inactive state stayed intact
+    wec_check = api2.get_state("2026 S1", series_id="wec")
+    assert wec_check["evaluation"]["summary"]["total_drivers"] == 19
+    marcus_wec = next(r for r in wec_check["roster"] if r["driver_key"] == "id:401001")
+    assert marcus_wec["current_league_class"] == "LMGT3 Pro"
+
+
+def test_wec_series_multiclass_import_and_exports(tmp_path: Path):
+    """WEC auto-classifies GTP (Hypercar) + GT3 (LMGT3), ignores LMP2, and exports WEC tier labels."""
+    import json
+
+    wec_json = json.dumps(
+        {
+            "subsession_id": 884422,
+            "session_name": "WEC 6 Hours of Spa",
+            "track": {"track_name": "Circuit de Spa-Francorchamps", "config_name": "Grand Prix Pits"},
+            "start_time": "2026-05-10T12:00:00Z",
+            "session_results": [
+                {
+                    "simsession_number": 0,
+                    "simsession_type_name": "Race",
+                    "results": [
+                        {"cust_id": 501, "display_name": "Hypercar A", "car_name": "Toyota GR010 Hybrid Hypercar", "car_class_name": "Hypercar", "starting_position": 0, "finish_position": 0, "best_qual_lap_time": 1220000, "average_lap": 1235000, "best_lap_time": 1225000, "laps_complete": 30, "incidents": 1, "newi_rating": 4100},
+                        {"cust_id": 502, "display_name": "Hypercar B", "car_name": "Peugeot 9X8 LMH", "car_class_name": "Hypercar", "starting_position": 1, "finish_position": 1, "best_qual_lap_time": 1230000, "average_lap": 1245000, "best_lap_time": 1234000, "laps_complete": 30, "incidents": 2, "newi_rating": 3600},
+                        {"cust_id": 601, "display_name": "Stray LMP2", "car_name": "Dallara P217", "car_class_name": "LMP2", "starting_position": 2, "finish_position": 2, "best_qual_lap_time": 1280000, "average_lap": 1295000, "best_lap_time": 1285000, "laps_complete": 28, "incidents": 0, "newi_rating": 3200},
+                        {"cust_id": 701, "display_name": "LMGT3 Fast", "car_name": "Lexus RC F LMGT3", "car_class_name": "LMGT3", "starting_position": 3, "finish_position": 3, "best_qual_lap_time": 1360000, "average_lap": 1372000, "best_lap_time": 1363000, "laps_complete": 26, "incidents": 0, "newi_rating": 3300},
+                        {"cust_id": 702, "display_name": "LMGT3 Mid", "car_name": "Ferrari 296 GT3", "car_class_name": "LMGT3", "starting_position": 4, "finish_position": 4, "best_qual_lap_time": 1385000, "average_lap": 1398000, "best_lap_time": 1388000, "laps_complete": 26, "incidents": 3, "newi_rating": 2100},
+                    ],
+                }
+            ],
+        }
+    )
+
+    db = Database(tmp_path / "wec.db")
+    api = DesktopAPI(db)
+    api.switch_series("wec")
+
+    preview = api.preview_dropped_file("WEC 2026", "spa_wec.json", wec_json, None, "race", "GT3", series_id="wec")
+    assert preview["preview"]["detected_imsa_classes"] == {"GTP": 2, "GT3": 2}
+    assert "LMP2" not in preview["preview"]["detected_imsa_classes"]
+
+    st_gt3 = api.commit_import(
+        "WEC 2026",
+        {
+            "file_path": None,
+            "car_class_filter": "__auto_imsa__",
+            "session_type": "race",
+            "series_class": "GT3",
+            "round_number": 1,
+            "event_name": "6h of Spa",
+            "track_name": "Spa",
+            "event_date": "2026-05-10",
+        },
+        series_id="wec",
+    )
+    assert st_gt3["class_counts"] == {"GT3": 1, "GTP": 1}
+    assert {d["driver_name"] for d in st_gt3["evaluation"]["drivers"]} == {"LMGT3 Fast", "LMGT3 Mid"}
+    assert set(st_gt3["evaluation"]["summary"]["tier_counts"].keys()) == {"LMGT3 Pro", "LMGT3 Am"}
+
+    st_gtp = api.get_state("WEC 2026", series_class="GTP", series_id="wec")
+    assert {d["driver_name"] for d in st_gtp["evaluation"]["drivers"]} == {"Hypercar A", "Hypercar B"}
+    assert st_gtp["evaluation"]["goalpost"]["tiers"] == []
+
+    disc = api.export_standings("WEC 2026", fmt="discord", mode="season", series_class="GT3", series_id="wec")
+    assert "LMGT3 PRO" in disc["text"]
+    assert "LMGT3 AM" in disc["text"]
+
+    snap_res = api.export_standings("WEC 2026", fmt="json", mode="season", series_class="GT3", series_id="wec")
+    snap = json.loads(snap_res["content"])
+    assert snap["series_id"] == "wec"
+    assert set(snap["classes"].keys()) == {"GT3", "GTP"}
+
+
+def test_gtwc_three_tier_workflow_and_exports(tmp_path: Path):
+    """GT World Challenge splits GT3 into Pro / Pro-Am / Am on one page with dual cutoffs and exports."""
+    import json
+
+    db = Database(tmp_path / "gtwc.db")
+    api = DesktopAPI(db)
+    api.switch_series("gtwc")
+
+    st = api.load_sample_season("GTWC 2026", series_id="gtwc")
+    assert st["active_series"] == "gtwc"
+    assert st["series_meta"]["class_ids"] == ["GT3"]
+    gp = st["evaluation"]["goalpost"]
+    assert gp["tiers"] == ["Pro", "Pro-Am", "Am"]
+    assert gp["cutoff_lower"] is not None
+    assert gp["cutoff"] > gp["cutoff_lower"]
+    assert sum(st["evaluation"]["summary"]["tier_counts"].values()) == 20
+    assert st["evaluation"]["summary"]["tier_counts"]["Pro-Am"] > 0
+
+    # Manual roster placement into middle tier "Pro-Am" + sync unassigned
+    st = api.set_driver_league_class("GTWC 2026", "id:401001", "Pro-Am", series_id="gtwc")
+    marcus = next(r for r in st["roster"] if r["driver_key"] == "id:401001")
+    assert marcus["current_league_class"] == "Pro-Am"
+    assert marcus["placement_status"] == "promote"
+
+    st = api.sync_roster_from_goalpost("GTWC 2026", only_unassigned=True, series_id="gtwc")
+    classes_assigned = {r["current_league_class"] for r in st["roster"]}
+    assert classes_assigned == {"Pro", "Pro-Am", "Am"}
+
+    # Pre-Season Testing in GTWC also produces 3 tiers
+    st_pre = api.load_sample_preseason("GTWC 2026", series_id="gtwc")
+    ps_gp = st_pre["preseason_evaluation"]["goalpost"]
+    assert ps_gp["tiers"] == ["Pro", "Pro-Am", "Am"]
+    assert ps_gp["cutoff_lower"] is not None
+
+    # CSV, Discord, JSON, and Standalone HTML exports reflect 3-tier GTWC data
+    csv_res = api.export_standings("GTWC 2026", fmt="csv", mode="season", series_class="GT3", series_id="gtwc")
+    assert "Pro-Am" in csv_res["content"]
+    assert "Delta to Benchmark" in csv_res["content"]
+
+    disc_res = api.export_standings("GTWC 2026", fmt="discord", mode="season", series_class="GT3", series_id="gtwc")
+    assert "PRO (" in disc_res["text"]
+    assert "PRO-AM (" in disc_res["text"]
+    assert "AM (" in disc_res["text"]
+
+    json_res = api.export_standings("GTWC 2026", fmt="json", mode="season", series_class="GT3", series_id="gtwc")
+    snap = json.loads(json_res["content"])
+    assert snap["series_id"] == "gtwc"
+    assert snap["goalpost"]["cutoff_lower"] is not None
+
+    html_res = api.export_standings("GTWC 2026", fmt="html", mode="season", series_class="GT3", series_id="gtwc")
+    assert '"series_id": "gtwc"' in html_res["content"]
+    assert "webKpiMid" in html_res["content"]
+
+
+
 
 

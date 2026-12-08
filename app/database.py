@@ -1,4 +1,4 @@
-"""SQLite persistence layer for EOR GTD Distribution."""
+"""SQLite persistence layer for GridBalance (per-series isolated tables)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,16 @@ from app.models import (
     RaceEntry,
     RaceSession,
     ScoringConfig,
-    normalize_series_class,
+)
+from app.series import (
+    DEFAULT_SERIES_ID,
+    SERIES_ORDER,
+    default_goalpost_overrides,
+    get_class_def,
+    get_series,
+    normalize_class_for_series,
+    normalize_series_id,
+    validate_tier_value,
 )
 
 DEFAULT_PRESETS: dict[str, dict[str, Any]] = {
@@ -78,12 +87,30 @@ DEFAULT_PRESETS: dict[str, dict[str, Any]] = {
 
 
 class Database:
-    """Thread-safe SQLite database manager for seasons, sessions, drivers, and configs."""
+    """Thread-safe SQLite database manager with separate tables for every racing series."""
 
     def __init__(self, db_path: str | Path) -> None:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_schema()
+
+    @staticmethod
+    def _tables(series_id: Optional[str]) -> dict[str, str]:
+        """Resolve validated SQLite table names for one series."""
+        sdef = get_series(series_id)
+        p = sdef.table_prefix
+        return {
+            "seasons": f"{p}_seasons",
+            "sessions": f"{p}_sessions",
+            "entries": f"{p}_entries",
+            "driver_profiles": f"{p}_driver_profiles",
+            "season_driver_profiles": f"{p}_season_driver_profiles",
+            "settings": f"{p}_settings",
+        }
+
+    @classmethod
+    def series_table_names(cls, series_id: str) -> dict[str, str]:
+        return cls._tables(series_id)
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -99,229 +126,381 @@ class Database:
         finally:
             conn.close()
 
-    def _init_schema(self) -> None:
-        with self._connect() as conn:
-            conn.executescript(
-                """
-                CREATE TABLE IF NOT EXISTS seasons (
-                    name TEXT PRIMARY KEY,
-                    created_at TEXT NOT NULL
-                );
+    def _init_series_tables(self, conn: sqlite3.Connection, series_id: str) -> None:
+        sdef = get_series(series_id)
+        t = self._tables(series_id)
+        def_cls = sdef.default_class
+        p = sdef.table_prefix
+        conn.executescript(
+            f"""
+            CREATE TABLE IF NOT EXISTS {t['seasons']} (
+                name TEXT PRIMARY KEY,
+                created_at TEXT NOT NULL
+            );
 
-                CREATE TABLE IF NOT EXISTS sessions (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    season_name TEXT NOT NULL,
-                    round_number INTEGER NOT NULL DEFAULT 1,
-                    event_name TEXT NOT NULL,
-                    track_name TEXT NOT NULL DEFAULT '',
-                    event_date TEXT NOT NULL DEFAULT '',
-                    subsession_id TEXT,
-                    source_format TEXT NOT NULL DEFAULT 'csv',
-                    notes TEXT NOT NULL DEFAULT '',
-                    included INTEGER NOT NULL DEFAULT 1,
-                    session_type TEXT NOT NULL DEFAULT 'race',
-                    series_class TEXT NOT NULL DEFAULT 'GT3',
-                    FOREIGN KEY (season_name) REFERENCES seasons(name) ON DELETE CASCADE
-                );
+            CREATE TABLE IF NOT EXISTS {t['sessions']} (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                season_name TEXT NOT NULL,
+                round_number INTEGER NOT NULL DEFAULT 1,
+                event_name TEXT NOT NULL,
+                track_name TEXT NOT NULL DEFAULT '',
+                event_date TEXT NOT NULL DEFAULT '',
+                subsession_id TEXT,
+                source_format TEXT NOT NULL DEFAULT 'csv',
+                notes TEXT NOT NULL DEFAULT '',
+                included INTEGER NOT NULL DEFAULT 1,
+                session_type TEXT NOT NULL DEFAULT 'race',
+                series_class TEXT NOT NULL DEFAULT '{def_cls}',
+                FOREIGN KEY (season_name) REFERENCES {t['seasons']}(name) ON DELETE CASCADE
+            );
 
-                CREATE TABLE IF NOT EXISTS entries (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    session_id INTEGER NOT NULL,
-                    driver_key TEXT NOT NULL,
-                    driver_name TEXT NOT NULL,
-                    cust_id TEXT,
-                    car_name TEXT NOT NULL DEFAULT '',
-                    car_class TEXT NOT NULL DEFAULT '',
-                    car_number TEXT NOT NULL DEFAULT '',
-                    start_pos INTEGER,
-                    finish_pos INTEGER,
-                    qualify_time REAL,
-                    avg_lap_time REAL,
-                    best_lap_time REAL,
-                    laps_completed INTEGER NOT NULL DEFAULT 0,
-                    incidents INTEGER NOT NULL DEFAULT 0,
-                    irating INTEGER,
-                    out_status TEXT NOT NULL DEFAULT 'Running',
-                    FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE
-                );
+            CREATE TABLE IF NOT EXISTS {t['entries']} (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id INTEGER NOT NULL,
+                driver_key TEXT NOT NULL,
+                driver_name TEXT NOT NULL,
+                cust_id TEXT,
+                car_name TEXT NOT NULL DEFAULT '',
+                car_class TEXT NOT NULL DEFAULT '',
+                car_number TEXT NOT NULL DEFAULT '',
+                start_pos INTEGER,
+                finish_pos INTEGER,
+                qualify_time REAL,
+                avg_lap_time REAL,
+                best_lap_time REAL,
+                laps_completed INTEGER NOT NULL DEFAULT 0,
+                incidents INTEGER NOT NULL DEFAULT 0,
+                irating INTEGER,
+                out_status TEXT NOT NULL DEFAULT 'Running',
+                FOREIGN KEY (session_id) REFERENCES {t['sessions']}(id) ON DELETE CASCADE
+            );
 
-                CREATE INDEX IF NOT EXISTS idx_entries_session ON entries(session_id);
-                CREATE INDEX IF NOT EXISTS idx_entries_driver ON entries(driver_key);
+            CREATE INDEX IF NOT EXISTS idx_{p}_entries_session ON {t['entries']}(session_id);
+            CREATE INDEX IF NOT EXISTS idx_{p}_entries_driver ON {t['entries']}(driver_key);
 
-                CREATE TABLE IF NOT EXISTS driver_profiles (
-                    driver_key TEXT PRIMARY KEY,
-                    driver_name TEXT NOT NULL,
-                    cust_id TEXT,
-                    current_league_class TEXT,
-                    locked_class TEXT,
-                    steward_adjustment REAL NOT NULL DEFAULT 0.0,
-                    steward_notes TEXT NOT NULL DEFAULT '',
-                    active INTEGER NOT NULL DEFAULT 1
-                );
+            CREATE TABLE IF NOT EXISTS {t['driver_profiles']} (
+                driver_key TEXT PRIMARY KEY,
+                driver_name TEXT NOT NULL,
+                cust_id TEXT,
+                current_league_class TEXT,
+                locked_class TEXT,
+                steward_adjustment REAL NOT NULL DEFAULT 0.0,
+                steward_notes TEXT NOT NULL DEFAULT '',
+                active INTEGER NOT NULL DEFAULT 1
+            );
 
-                CREATE TABLE IF NOT EXISTS season_driver_profiles (
-                    season_name TEXT NOT NULL,
-                    series_class TEXT NOT NULL DEFAULT 'GT3',
-                    driver_key TEXT NOT NULL,
-                    current_league_class TEXT,
-                    locked_class TEXT,
-                    steward_adjustment REAL NOT NULL DEFAULT 0.0,
-                    steward_notes TEXT NOT NULL DEFAULT '',
-                    active INTEGER NOT NULL DEFAULT 1,
-                    PRIMARY KEY (season_name, series_class, driver_key),
-                    FOREIGN KEY (season_name) REFERENCES seasons(name) ON DELETE CASCADE,
-                    FOREIGN KEY (driver_key) REFERENCES driver_profiles(driver_key) ON DELETE CASCADE
-                );
+            CREATE TABLE IF NOT EXISTS {t['season_driver_profiles']} (
+                season_name TEXT NOT NULL,
+                series_class TEXT NOT NULL DEFAULT '{def_cls}',
+                driver_key TEXT NOT NULL,
+                current_league_class TEXT,
+                locked_class TEXT,
+                steward_adjustment REAL NOT NULL DEFAULT 0.0,
+                steward_notes TEXT NOT NULL DEFAULT '',
+                active INTEGER NOT NULL DEFAULT 1,
+                PRIMARY KEY (season_name, series_class, driver_key),
+                FOREIGN KEY (season_name) REFERENCES {t['seasons']}(name) ON DELETE CASCADE,
+                FOREIGN KEY (driver_key) REFERENCES {t['driver_profiles']}(driver_key) ON DELETE CASCADE
+            );
 
-                CREATE TABLE IF NOT EXISTS settings (
-                    key TEXT PRIMARY KEY,
-                    value_json TEXT NOT NULL
-                );
+            CREATE INDEX IF NOT EXISTS idx_{p}_sdp_season_class
+                ON {t['season_driver_profiles']}(season_name, series_class);
+
+            CREATE TABLE IF NOT EXISTS {t['settings']} (
+                key TEXT PRIMARY KEY,
+                value_json TEXT NOT NULL
+            );
+            """
+        )
+
+    def _migrate_legacy_imsa_if_needed(self, conn: sqlite3.Connection) -> None:
+        """Seamlessly migrate legacy unprefixed single-series tables into imsa_* tables."""
+        already = conn.execute(
+            "SELECT 1 FROM app_meta WHERE key = 'legacy_imsa_migrated_v2'"
+        ).fetchone()
+        if already:
+            return
+
+        existing_tables = {
+            r["name"]
+            for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            ).fetchall()
+        }
+        legacy_present = bool(
+            existing_tables
+            & {"seasons", "sessions", "entries", "driver_profiles", "settings"}
+        )
+        if not legacy_present:
+            conn.execute(
+                "INSERT OR REPLACE INTO app_meta(key, value_json) VALUES ('legacy_imsa_migrated_v2', '1')"
+            )
+            return
+
+        t = self._tables("imsa")
+
+        # 1. Seasons
+        if "seasons" in existing_tables:
+            conn.execute(
+                f"""
+                INSERT OR IGNORE INTO {t['seasons']} (name, created_at)
+                SELECT name, created_at FROM seasons
                 """
             )
-            # Seamless schema migration for existing databases
-            sess_cols = {
+
+        # Ensure at least one season exists if legacy had driver_profiles without seasons table
+        if conn.execute(f"SELECT COUNT(*) FROM {t['seasons']}").fetchone()[0] == 0:
+            now = datetime.now(timezone.utc).isoformat()
+            conn.execute(
+                f"INSERT INTO {t['seasons']}(name, created_at) VALUES (?, ?)",
+                ("Season 1", now),
+            )
+
+        # 2. Sessions
+        if "sessions" in existing_tables:
+            scols = {
                 r["name"]
                 for r in conn.execute("PRAGMA table_info(sessions)").fetchall()
             }
-            if "session_type" not in sess_cols:
-                conn.execute(
-                    "ALTER TABLE sessions ADD COLUMN session_type TEXT NOT NULL DEFAULT 'race'"
+            stype_expr = "COALESCE(session_type, 'race')" if "session_type" in scols else "'race'"
+            sclass_expr = "COALESCE(series_class, 'GT3')" if "series_class" in scols else "'GT3'"
+            # Ensure referenced seasons exist
+            conn.execute(
+                f"""
+                INSERT OR IGNORE INTO {t['seasons']} (name, created_at)
+                SELECT DISTINCT season_name, ? FROM sessions
+                """,
+                (datetime.now(timezone.utc).isoformat(),),
+            )
+            conn.execute(
+                f"""
+                INSERT OR IGNORE INTO {t['sessions']} (
+                    id, season_name, round_number, event_name, track_name,
+                    event_date, subsession_id, source_format, notes,
+                    included, session_type, series_class
                 )
-            if "series_class" not in sess_cols:
-                conn.execute(
-                    "ALTER TABLE sessions ADD COLUMN series_class TEXT NOT NULL DEFAULT 'GT3'"
+                SELECT
+                    id, season_name, round_number, event_name, track_name,
+                    event_date, subsession_id, source_format, notes,
+                    included, {stype_expr}, {sclass_expr}
+                FROM sessions
+                """
+            )
+
+        # 3. Entries
+        if "entries" in existing_tables:
+            conn.execute(
+                f"""
+                INSERT OR IGNORE INTO {t['entries']} (
+                    id, session_id, driver_key, driver_name, cust_id, car_name,
+                    car_class, car_number, start_pos, finish_pos, qualify_time,
+                    avg_lap_time, best_lap_time, laps_completed, incidents,
+                    irating, out_status
                 )
-            cols = {
+                SELECT
+                    id, session_id, driver_key, driver_name, cust_id, car_name,
+                    car_class, car_number, start_pos, finish_pos, qualify_time,
+                    avg_lap_time, best_lap_time, laps_completed, incidents,
+                    irating, out_status
+                FROM entries
+                WHERE session_id IN (SELECT id FROM {t['sessions']})
+                """
+            )
+
+        # 4. Driver profiles
+        if "driver_profiles" in existing_tables:
+            dp_cols = {
                 r["name"]
                 for r in conn.execute("PRAGMA table_info(driver_profiles)").fetchall()
             }
-            if "current_league_class" not in cols:
-                conn.execute(
-                    "ALTER TABLE driver_profiles ADD COLUMN current_league_class TEXT"
+            cur_cls_expr = (
+                "current_league_class" if "current_league_class" in dp_cols else "NULL"
+            )
+            active_expr = "COALESCE(active, 1)" if "active" in dp_cols else "1"
+            conn.execute(
+                f"""
+                INSERT OR IGNORE INTO {t['driver_profiles']} (
+                    driver_key, driver_name, cust_id, current_league_class,
+                    locked_class, steward_adjustment, steward_notes, active
                 )
-            if "active" not in cols:
-                conn.execute(
-                    "ALTER TABLE driver_profiles ADD COLUMN active INTEGER NOT NULL DEFAULT 1"
-                )
-            # Seamless migration: upgrade v1 season_driver_profiles (without series_class) to per-(season, class)
+                SELECT
+                    driver_key, driver_name, cust_id, {cur_cls_expr},
+                    locked_class, COALESCE(steward_adjustment, 0.0),
+                    COALESCE(steward_notes, ''), {active_expr}
+                FROM driver_profiles
+                """
+            )
+
+        # 5. Season driver profiles (v1 without series_class OR v2 with series_class)
+        had_sdp_rows = False
+        if "season_driver_profiles" in existing_tables:
             sdp_cols = {
                 r["name"]
-                for r in conn.execute("PRAGMA table_info(season_driver_profiles)").fetchall()
+                for r in conn.execute(
+                    "PRAGMA table_info(season_driver_profiles)"
+                ).fetchall()
             }
-            if "series_class" not in sdp_cols:
-                conn.executescript(
-                    """
-                    ALTER TABLE season_driver_profiles RENAME TO season_driver_profiles_v1;
-                    CREATE TABLE season_driver_profiles (
-                        season_name TEXT NOT NULL,
-                        series_class TEXT NOT NULL DEFAULT 'GT3',
-                        driver_key TEXT NOT NULL,
-                        current_league_class TEXT,
-                        locked_class TEXT,
-                        steward_adjustment REAL NOT NULL DEFAULT 0.0,
-                        steward_notes TEXT NOT NULL DEFAULT '',
-                        active INTEGER NOT NULL DEFAULT 1,
-                        PRIMARY KEY (season_name, series_class, driver_key),
-                        FOREIGN KEY (season_name) REFERENCES seasons(name) ON DELETE CASCADE,
-                        FOREIGN KEY (driver_key) REFERENCES driver_profiles(driver_key) ON DELETE CASCADE
-                    );
-                    INSERT OR IGNORE INTO season_driver_profiles (
-                        season_name, series_class, driver_key, current_league_class,
-                        locked_class, steward_adjustment, steward_notes, active
-                    )
-                    SELECT
-                        season_name, 'GT3', driver_key, current_league_class,
-                        locked_class, steward_adjustment, steward_notes, active
-                    FROM season_driver_profiles_v1;
-                    DROP TABLE season_driver_profiles_v1;
-                    """
-                )
-            conn.execute(
-                "CREATE INDEX IF NOT EXISTS idx_sdp_season_class ON season_driver_profiles(season_name, series_class)"
+            sclass_expr = (
+                "COALESCE(series_class, 'GT3')"
+                if "series_class" in sdp_cols
+                else "'GT3'"
             )
-            # Ensure at least one default season exists
-            cur = conn.execute("SELECT COUNT(*) FROM seasons")
-            if cur.fetchone()[0] == 0:
-                now = datetime.now(timezone.utc).isoformat()
+            cnt = conn.execute("SELECT COUNT(*) FROM season_driver_profiles").fetchone()[0]
+            if cnt > 0:
+                had_sdp_rows = True
                 conn.execute(
-                    "INSERT INTO seasons(name, created_at) VALUES (?, ?)",
-                    ("Season 1", now),
-                )
-            # One-time migration: backfill per-season GT3 roster state from legacy global driver_profiles
-            # (scoped to GT3 so inactive GT3 drivers remain active in LMP2/GTP).
-            migrated = conn.execute(
-                "SELECT 1 FROM settings WHERE key = 'season_profiles_migrated_v1'"
-            ).fetchone()
-            if not migrated:
-                conn.execute(
-                    """
-                    INSERT OR IGNORE INTO season_driver_profiles (
+                    f"""
+                    INSERT OR IGNORE INTO {t['season_driver_profiles']} (
                         season_name, series_class, driver_key, current_league_class,
                         locked_class, steward_adjustment, steward_notes, active
                     )
                     SELECT
-                        s.name,
-                        'GT3',
-                        dp.driver_key,
-                        dp.current_league_class,
-                        dp.locked_class,
-                        dp.steward_adjustment,
-                        dp.steward_notes,
-                        dp.active
-                    FROM seasons s
-                    CROSS JOIN driver_profiles dp
-                    WHERE dp.current_league_class IS NOT NULL
-                       OR dp.locked_class IS NOT NULL
-                       OR dp.steward_adjustment != 0.0
-                       OR dp.steward_notes != ''
-                       OR dp.active = 0
+                        season_name, {sclass_expr}, driver_key, current_league_class,
+                        locked_class, COALESCE(steward_adjustment, 0.0),
+                        COALESCE(steward_notes, ''), COALESCE(active, 1)
+                    FROM season_driver_profiles
+                    WHERE season_name IN (SELECT name FROM {t['seasons']})
+                      AND driver_key IN (SELECT driver_key FROM {t['driver_profiles']})
                     """
                 )
-                conn.execute(
-                    "INSERT OR REPLACE INTO settings(key, value_json) VALUES ('season_profiles_migrated_v1', '1')"
+
+        # If legacy had global driver_profiles but no season_driver_profiles rows, backfill per-season GT3
+        if not had_sdp_rows and "driver_profiles" in existing_tables:
+            conn.execute(
+                f"""
+                INSERT OR IGNORE INTO {t['season_driver_profiles']} (
+                    season_name, series_class, driver_key, current_league_class,
+                    locked_class, steward_adjustment, steward_notes, active
                 )
+                SELECT
+                    s.name,
+                    'GT3',
+                    dp.driver_key,
+                    dp.current_league_class,
+                    dp.locked_class,
+                    dp.steward_adjustment,
+                    dp.steward_notes,
+                    dp.active
+                FROM {t['seasons']} s
+                CROSS JOIN {t['driver_profiles']} dp
+                WHERE dp.current_league_class IS NOT NULL
+                   OR dp.locked_class IS NOT NULL
+                   OR dp.steward_adjustment != 0.0
+                   OR dp.steward_notes != ''
+                   OR dp.active = 0
+                """
+            )
+
+        # 6. Settings
+        if "settings" in existing_tables:
+            conn.execute(
+                f"""
+                INSERT OR IGNORE INTO {t['settings']} (key, value_json)
+                SELECT key, value_json FROM settings
+                """
+            )
+
+        conn.execute(
+            "INSERT OR REPLACE INTO app_meta(key, value_json) VALUES ('legacy_imsa_migrated_v2', '1')"
+        )
+
+    def _init_schema(self) -> None:
+        with self._connect() as conn:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS app_meta (
+                    key TEXT PRIMARY KEY,
+                    value_json TEXT NOT NULL
+                )
+                """
+            )
+            for sid in SERIES_ORDER:
+                self._init_series_tables(conn, sid)
+
+            self._migrate_legacy_imsa_if_needed(conn)
+
+            # Ensure every series has at least one default season
+            now = datetime.now(timezone.utc).isoformat()
+            for sid in SERIES_ORDER:
+                t = self._tables(sid)
+                cur = conn.execute(f"SELECT COUNT(*) FROM {t['seasons']}")
+                if cur.fetchone()[0] == 0:
+                    conn.execute(
+                        f"INSERT INTO {t['seasons']}(name, created_at) VALUES (?, ?)",
+                        ("Season 1", now),
+                    )
+
+    # ── App Meta (Active Series) ──────────────────────────────────────────────
+
+    def get_active_series(self) -> str:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT value_json FROM app_meta WHERE key = 'active_series'"
+            ).fetchone()
+            if not row:
+                return DEFAULT_SERIES_ID
+            try:
+                val = json.loads(row["value_json"])
+            except Exception:
+                val = row["value_json"]
+            return normalize_series_id(str(val))
+
+    def set_active_series(self, series_id: str) -> str:
+        sid = normalize_series_id(series_id)
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO app_meta(key, value_json) VALUES ('active_series', ?)
+                ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json
+                """,
+                (json.dumps(sid),),
+            )
+        return sid
 
     # ── Seasons ───────────────────────────────────────────────────────────────
 
-    def list_seasons(self) -> list[str]:
+    def list_seasons(self, series_id: str = DEFAULT_SERIES_ID) -> list[str]:
+        t = self._tables(series_id)
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT name FROM seasons ORDER BY created_at ASC, name ASC"
+                f"SELECT name FROM {t['seasons']} ORDER BY created_at ASC, name ASC"
             ).fetchall()
             return [r["name"] for r in rows]
 
-    def create_season(self, name: str) -> str:
+    def create_season(
+        self, name: str, series_id: str = DEFAULT_SERIES_ID
+    ) -> str:
         clean = name.strip()
         if not clean:
             raise ValueError("Season name cannot be empty.")
+        t = self._tables(series_id)
         now = datetime.now(timezone.utc).isoformat()
         with self._connect() as conn:
             existing = conn.execute(
-                "SELECT 1 FROM seasons WHERE name = ?", (clean,)
+                f"SELECT 1 FROM {t['seasons']} WHERE name = ?", (clean,)
             ).fetchone()
             if existing:
                 return clean
             prev_row = conn.execute(
-                "SELECT name FROM seasons ORDER BY created_at DESC, name DESC LIMIT 1"
+                f"SELECT name FROM {t['seasons']} ORDER BY created_at DESC, name DESC LIMIT 1"
             ).fetchone()
             conn.execute(
-                "INSERT INTO seasons(name, created_at) VALUES (?, ?)",
+                f"INSERT INTO {t['seasons']}(name, created_at) VALUES (?, ?)",
                 (clean, now),
             )
             # Carry forward league placements & active flags from the most recent prior season
-            # as an independent snapshot so editing the new season never alters prior seasons.
+            # within THIS series only.
             if prev_row:
                 conn.execute(
-                    """
-                    INSERT OR IGNORE INTO season_driver_profiles (
+                    f"""
+                    INSERT OR IGNORE INTO {t['season_driver_profiles']} (
                         season_name, series_class, driver_key, current_league_class,
                         locked_class, steward_adjustment, steward_notes, active
                     )
                     SELECT
                         ?, series_class, driver_key, current_league_class,
                         NULL, 0.0, '', active
-                    FROM season_driver_profiles
+                    FROM {t['season_driver_profiles']}
                     WHERE season_name = ?
                       AND (current_league_class IS NOT NULL OR active = 0)
                     """,
@@ -329,8 +508,13 @@ class Database:
                 )
         return clean
 
-    def rename_season(self, old_name: str, new_name: str) -> str:
-        """Atomically rename a season while preserving chronological order, sessions, and saved configs."""
+    def rename_season(
+        self,
+        old_name: str,
+        new_name: str,
+        series_id: str = DEFAULT_SERIES_ID,
+    ) -> str:
+        """Atomically rename a season while preserving order, sessions, and saved configs."""
         clean_old = old_name.strip()
         clean_new = new_name.strip()
         if not clean_new:
@@ -338,81 +522,97 @@ class Database:
         if clean_old == clean_new:
             return clean_new
 
+        sdef = get_series(series_id)
+        t = self._tables(series_id)
         with self._connect() as conn:
             row = conn.execute(
-                "SELECT created_at FROM seasons WHERE name = ?", (clean_old,)
+                f"SELECT created_at FROM {t['seasons']} WHERE name = ?", (clean_old,)
             ).fetchone()
             if not row:
                 raise ValueError(f"Season '{clean_old}' does not exist.")
             dup = conn.execute(
-                "SELECT 1 FROM seasons WHERE name = ?", (clean_new,)
+                f"SELECT 1 FROM {t['seasons']} WHERE name = ?", (clean_new,)
             ).fetchone()
             if dup:
                 raise ValueError(f"A season named '{clean_new}' already exists.")
 
-            # Insert new season with original created_at so season ordering is preserved
             conn.execute(
-                "INSERT INTO seasons(name, created_at) VALUES (?, ?)",
+                f"INSERT INTO {t['seasons']}(name, created_at) VALUES (?, ?)",
                 (clean_new, row["created_at"]),
             )
             conn.execute(
-                "UPDATE sessions SET season_name = ? WHERE season_name = ?",
+                f"UPDATE {t['sessions']} SET season_name = ? WHERE season_name = ?",
                 (clean_new, clean_old),
             )
             conn.execute(
-                "UPDATE season_driver_profiles SET season_name = ? WHERE season_name = ?",
+                f"UPDATE {t['season_driver_profiles']} SET season_name = ? WHERE season_name = ?",
                 (clean_new, clean_old),
             )
-            for prefix in ("config:", "config:LMP2:", "config:GTP:", "preseason_config:"):
+            prefixes = ["config:", "preseason_config:"] + [
+                f"config:{cls}:" for cls in sdef.class_ids() if cls != "GT3"
+            ]
+            for prefix in prefixes:
                 cfg_row = conn.execute(
-                    "SELECT value_json FROM settings WHERE key = ?",
+                    f"SELECT value_json FROM {t['settings']} WHERE key = ?",
                     (f"{prefix}{clean_old}",),
                 ).fetchone()
                 if cfg_row:
                     conn.execute(
-                        """
-                        INSERT INTO settings(key, value_json) VALUES (?, ?)
+                        f"""
+                        INSERT INTO {t['settings']}(key, value_json) VALUES (?, ?)
                         ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json
                         """,
                         (f"{prefix}{clean_new}", cfg_row["value_json"]),
                     )
                     conn.execute(
-                        "DELETE FROM settings WHERE key = ?",
+                        f"DELETE FROM {t['settings']} WHERE key = ?",
                         (f"{prefix}{clean_old}",),
                     )
-            conn.execute("DELETE FROM seasons WHERE name = ?", (clean_old,))
+            conn.execute(
+                f"DELETE FROM {t['seasons']} WHERE name = ?", (clean_old,)
+            )
         return clean_new
 
-    def delete_season(self, name: str) -> None:
+    def delete_season(
+        self, name: str, series_id: str = DEFAULT_SERIES_ID
+    ) -> None:
+        sdef = get_series(series_id)
+        t = self._tables(series_id)
+        keys = [f"config:{name}", f"preseason_config:{name}"] + [
+            f"config:{cls}:{name}" for cls in sdef.class_ids() if cls != "GT3"
+        ]
+        placeholders = ", ".join("?" for _ in keys)
         with self._connect() as conn:
-            conn.execute("DELETE FROM seasons WHERE name = ?", (name,))
+            conn.execute(f"DELETE FROM {t['seasons']} WHERE name = ?", (name,))
             conn.execute(
-                "DELETE FROM settings WHERE key IN (?, ?, ?, ?)",
-                (
-                    f"config:{name}",
-                    f"config:LMP2:{name}",
-                    f"config:GTP:{name}",
-                    f"preseason_config:{name}",
-                ),
+                f"DELETE FROM {t['settings']} WHERE key IN ({placeholders})",
+                keys,
             )
-            cur = conn.execute("SELECT COUNT(*) FROM seasons")
+            cur = conn.execute(f"SELECT COUNT(*) FROM {t['seasons']}")
             if cur.fetchone()[0] == 0:
                 now = datetime.now(timezone.utc).isoformat()
                 conn.execute(
-                    "INSERT INTO seasons(name, created_at) VALUES (?, ?)",
+                    f"INSERT INTO {t['seasons']}(name, created_at) VALUES (?, ?)",
                     ("Season 1", now),
                 )
 
     # ── Sessions & Entries ────────────────────────────────────────────────────
 
-    def add_session(self, session: RaceSession) -> int:
-        self.create_season(session.season_name)
-        stype = session.session_type if session.session_type in ("race", "preseason") else "race"
-        sclass = normalize_series_class(session.series_class)
+    def add_session(
+        self, session: RaceSession, series_id: str = DEFAULT_SERIES_ID
+    ) -> int:
+        self.create_season(session.season_name, series_id=series_id)
+        stype = (
+            session.session_type
+            if session.session_type in ("race", "preseason")
+            else "race"
+        )
+        sclass = normalize_class_for_series(series_id, session.series_class)
+        t = self._tables(series_id)
         with self._connect() as conn:
             cur = conn.execute(
-                """
-                INSERT INTO sessions (
+                f"""
+                INSERT INTO {t['sessions']} (
                     season_name, round_number, event_name, track_name,
                     event_date, subsession_id, source_format, notes,
                     included, session_type, series_class
@@ -421,7 +621,12 @@ class Database:
                 (
                     session.season_name,
                     int(session.round_number),
-                    session.event_name.strip() or (f"Test {session.round_number}" if stype == "preseason" else f"Round {session.round_number}"),
+                    session.event_name.strip()
+                    or (
+                        f"Test {session.round_number}"
+                        if stype == "preseason"
+                        else f"Round {session.round_number}"
+                    ),
                     session.track_name.strip(),
                     session.event_date.strip(),
                     session.subsession_id,
@@ -434,16 +639,20 @@ class Database:
             )
             session_id = int(cur.lastrowid)
             for entry in session.entries:
-                self._insert_entry(conn, session_id, entry)
-                self._upsert_driver_profile_basic(conn, entry)
+                self._insert_entry(conn, t, session_id, entry)
+                self._upsert_driver_profile_basic(conn, t, entry)
             return session_id
 
     def _insert_entry(
-        self, conn: sqlite3.Connection, session_id: int, entry: RaceEntry
+        self,
+        conn: sqlite3.Connection,
+        t: dict[str, str],
+        session_id: int,
+        entry: RaceEntry,
     ) -> None:
         conn.execute(
-            """
-            INSERT INTO entries (
+            f"""
+            INSERT INTO {t['entries']} (
                 session_id, driver_key, driver_name, cust_id, car_name,
                 car_class, car_number, start_pos, finish_pos, qualify_time,
                 avg_lap_time, best_lap_time, laps_completed, incidents,
@@ -471,23 +680,30 @@ class Database:
         )
 
     def _upsert_driver_profile_basic(
-        self, conn: sqlite3.Connection, entry: RaceEntry
+        self,
+        conn: sqlite3.Connection,
+        t: dict[str, str],
+        entry: RaceEntry,
     ) -> None:
         conn.execute(
-            """
-            INSERT INTO driver_profiles (driver_key, driver_name, cust_id)
+            f"""
+            INSERT INTO {t['driver_profiles']} (driver_key, driver_name, cust_id)
             VALUES (?, ?, ?)
             ON CONFLICT(driver_key) DO UPDATE SET
                 driver_name = excluded.driver_name,
-                cust_id = COALESCE(excluded.cust_id, driver_profiles.cust_id)
+                cust_id = COALESCE(excluded.cust_id, {t['driver_profiles']}.cust_id)
             """,
             (entry.driver_key, entry.driver_name, entry.cust_id),
         )
 
     def merge_qualifying_into_session(
-        self, session_id: int, quali_entries: list[RaceEntry]
+        self,
+        session_id: int,
+        quali_entries: list[RaceEntry],
+        series_id: str = DEFAULT_SERIES_ID,
     ) -> int:
         """Merge qualifying times from a separate Quali export into an existing race session."""
+        t = self._tables(series_id)
         updated = 0
         by_key = {e.driver_key: e for e in quali_entries if e.qualify_time is not None}
         by_name = {
@@ -497,7 +713,7 @@ class Database:
         }
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT id, driver_key, driver_name FROM entries WHERE session_id = ?",
+                f"SELECT id, driver_key, driver_name FROM {t['entries']} WHERE session_id = ?",
                 (session_id,),
             ).fetchall()
             for row in rows:
@@ -506,7 +722,7 @@ class Database:
                 )
                 if match and match.qualify_time is not None:
                     conn.execute(
-                        "UPDATE entries SET qualify_time = ? WHERE id = ?",
+                        f"UPDATE {t['entries']} SET qualify_time = ? WHERE id = ?",
                         (match.qualify_time, row["id"]),
                     )
                     updated += 1
@@ -517,8 +733,12 @@ class Database:
         season_name: Optional[str] = None,
         include_entries: bool = True,
         session_type: Optional[str] = "race",
-        series_class: Optional[str] = "GT3",
+        series_class: Optional[str] = None,
+        series_id: str = DEFAULT_SERIES_ID,
     ) -> list[RaceSession]:
+        t = self._tables(series_id)
+        sdef = get_series(series_id)
+        eff_class = series_class if series_class is not None else sdef.default_class
         with self._connect() as conn:
             clauses: list[str] = []
             params: list[Any] = []
@@ -528,13 +748,13 @@ class Database:
             if session_type in ("race", "preseason"):
                 clauses.append("session_type = ?")
                 params.append(session_type)
-            if series_class and series_class != "__all__":
+            if eff_class and eff_class != "__all__":
                 clauses.append("series_class = ?")
-                params.append(normalize_series_class(series_class))
+                params.append(normalize_class_for_series(series_id, eff_class))
             where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
             rows = conn.execute(
                 f"""
-                SELECT * FROM sessions
+                SELECT * FROM {t['sessions']}
                 {where}
                 ORDER BY season_name ASC, round_number ASC, event_date ASC, id ASC
                 """,
@@ -546,8 +766,8 @@ class Database:
                 entries: list[RaceEntry] = []
                 if include_entries:
                     erows = conn.execute(
-                        """
-                        SELECT * FROM entries
+                        f"""
+                        SELECT * FROM {t['entries']}
                         WHERE session_id = ?
                         ORDER BY COALESCE(finish_pos, 9999) ASC, COALESCE(best_lap_time, 999999) ASC, driver_name ASC
                         """,
@@ -567,22 +787,27 @@ class Database:
                         notes=r["notes"],
                         included=bool(r["included"]),
                         session_type=r["session_type"] or "race",
-                        series_class=normalize_series_class(r["series_class"]),
+                        series_class=normalize_class_for_series(
+                            series_id, r["series_class"]
+                        ),
                         entries=entries,
                     )
                 )
             return sessions
 
-    def get_session(self, session_id: int) -> Optional[RaceSession]:
+    def get_session(
+        self, session_id: int, series_id: str = DEFAULT_SERIES_ID
+    ) -> Optional[RaceSession]:
+        t = self._tables(series_id)
         with self._connect() as conn:
             r = conn.execute(
-                "SELECT * FROM sessions WHERE id = ?", (session_id,)
+                f"SELECT * FROM {t['sessions']} WHERE id = ?", (session_id,)
             ).fetchone()
             if not r:
                 return None
             erows = conn.execute(
-                """
-                SELECT * FROM entries
+                f"""
+                SELECT * FROM {t['entries']}
                 WHERE session_id = ?
                 ORDER BY COALESCE(finish_pos, 9999) ASC, COALESCE(best_lap_time, 999999) ASC, driver_name ASC
                 """,
@@ -600,27 +825,35 @@ class Database:
                 notes=r["notes"],
                 included=bool(r["included"]),
                 session_type=r["session_type"] or "race",
-                series_class=normalize_series_class(r["series_class"]),
+                series_class=normalize_class_for_series(
+                    series_id, r["series_class"]
+                ),
                 entries=[self._row_to_entry(er) for er in erows],
             )
 
     def get_class_session_counts(
-        self, season_name: str, session_type: str = "race"
+        self,
+        season_name: str,
+        session_type: str = "race",
+        series_id: str = DEFAULT_SERIES_ID,
     ) -> dict[str, int]:
-        counts = {"GT3": 0, "LMP2": 0, "GTP": 0}
+        sdef = get_series(series_id)
+        t = self._tables(series_id)
+        counts = {cls: 0 for cls in sdef.class_ids()}
         with self._connect() as conn:
             rows = conn.execute(
-                """
+                f"""
                 SELECT series_class, COUNT(*) AS cnt
-                FROM sessions
+                FROM {t['sessions']}
                 WHERE season_name = ? AND session_type = ?
                 GROUP BY series_class
                 """,
                 (season_name, session_type),
             ).fetchall()
             for r in rows:
-                cls = normalize_series_class(r["series_class"])
-                counts[cls] = int(r["cnt"] or 0)
+                cls = normalize_class_for_series(series_id, r["series_class"])
+                if cls in counts:
+                    counts[cls] = int(r["cnt"] or 0)
         return counts
 
     def update_session_meta(
@@ -632,7 +865,9 @@ class Database:
         event_date: Optional[str] = None,
         included: Optional[bool] = None,
         notes: Optional[str] = None,
+        series_id: str = DEFAULT_SERIES_ID,
     ) -> None:
+        t = self._tables(series_id)
         fields: list[str] = []
         values: list[Any] = []
         if round_number is not None:
@@ -658,14 +893,26 @@ class Database:
         values.append(session_id)
         with self._connect() as conn:
             conn.execute(
-                f"UPDATE sessions SET {', '.join(fields)} WHERE id = ?", values
+                f"UPDATE {t['sessions']} SET {', '.join(fields)} WHERE id = ?",
+                values,
             )
 
-    def delete_session(self, session_id: int) -> None:
+    def delete_session(
+        self, session_id: int, series_id: str = DEFAULT_SERIES_ID
+    ) -> None:
+        t = self._tables(series_id)
         with self._connect() as conn:
-            conn.execute("DELETE FROM sessions WHERE id = ?", (session_id,))
+            conn.execute(
+                f"DELETE FROM {t['sessions']} WHERE id = ?", (session_id,)
+            )
 
-    def update_entry(self, entry_id: int, updates: dict[str, Any]) -> None:
+    def update_entry(
+        self,
+        entry_id: int,
+        updates: dict[str, Any],
+        series_id: str = DEFAULT_SERIES_ID,
+    ) -> None:
+        t = self._tables(series_id)
         allowed = {
             "driver_name",
             "car_name",
@@ -691,25 +938,31 @@ class Database:
         values.append(entry_id)
         with self._connect() as conn:
             conn.execute(
-                f"UPDATE entries SET {', '.join(fields)} WHERE id = ?", values
+                f"UPDATE {t['entries']} SET {', '.join(fields)} WHERE id = ?",
+                values,
             )
 
-    def delete_entry(self, entry_id: int) -> None:
+    def delete_entry(
+        self, entry_id: int, series_id: str = DEFAULT_SERIES_ID
+    ) -> None:
+        t = self._tables(series_id)
         with self._connect() as conn:
-            conn.execute("DELETE FROM entries WHERE id = ?", (entry_id,))
+            conn.execute(f"DELETE FROM {t['entries']} WHERE id = ?", (entry_id,))
 
     def next_round_number(
         self,
         season_name: str,
         session_type: str = "race",
-        series_class: str = "GT3",
+        series_class: Optional[str] = None,
+        series_id: str = DEFAULT_SERIES_ID,
     ) -> int:
-        sclass = normalize_series_class(series_class)
+        t = self._tables(series_id)
+        sclass = normalize_class_for_series(series_id, series_class)
         with self._connect() as conn:
             row = conn.execute(
-                """
+                f"""
                 SELECT COALESCE(MAX(round_number), 0) AS m
-                FROM sessions
+                FROM {t['sessions']}
                 WHERE season_name = ? AND session_type = ? AND series_class = ?
                 """,
                 (season_name, session_type, sclass),
@@ -718,29 +971,32 @@ class Database:
 
     # ── Driver Profiles & Steward Overrides ───────────────────────────────────
 
-    def _ensure_season_row(self, conn: sqlite3.Connection, season_name: str) -> None:
+    def _ensure_season_row(
+        self, conn: sqlite3.Connection, t: dict[str, str], season_name: str
+    ) -> None:
         now = datetime.now(timezone.utc).isoformat()
         conn.execute(
-            "INSERT OR IGNORE INTO seasons(name, created_at) VALUES (?, ?)",
+            f"INSERT OR IGNORE INTO {t['seasons']}(name, created_at) VALUES (?, ?)",
             (season_name, now),
         )
 
     def _ensure_driver_row(
         self,
         conn: sqlite3.Connection,
+        t: dict[str, str],
         driver_key: str,
         driver_name: Optional[str] = None,
         cust_id: Optional[str] = None,
     ) -> None:
         existing = conn.execute(
-            "SELECT driver_name, cust_id FROM driver_profiles WHERE driver_key = ?",
+            f"SELECT driver_name, cust_id FROM {t['driver_profiles']} WHERE driver_key = ?",
             (driver_key,),
         ).fetchone()
         if existing:
             if driver_name or cust_id:
                 conn.execute(
-                    """
-                    UPDATE driver_profiles
+                    f"""
+                    UPDATE {t['driver_profiles']}
                     SET driver_name = COALESCE(?, driver_name),
                         cust_id = COALESCE(?, cust_id)
                     WHERE driver_key = ?
@@ -749,8 +1005,8 @@ class Database:
                 )
         else:
             conn.execute(
-                """
-                INSERT INTO driver_profiles (driver_key, driver_name, cust_id)
+                f"""
+                INSERT INTO {t['driver_profiles']} (driver_key, driver_name, cust_id)
                 VALUES (?, ?, ?)
                 """,
                 (driver_key, driver_name or driver_key, cust_id),
@@ -759,14 +1015,16 @@ class Database:
     def _fetch_profile_row(
         self,
         conn: sqlite3.Connection,
+        t: dict[str, str],
         driver_key: str,
         season_name: Optional[str] = None,
-        series_class: str = "GT3",
+        series_class: Optional[str] = None,
+        series_id: str = DEFAULT_SERIES_ID,
     ) -> sqlite3.Row:
         if season_name is not None:
-            sclass = normalize_series_class(series_class)
+            sclass = normalize_class_for_series(series_id, series_class)
             return conn.execute(
-                """
+                f"""
                 SELECT
                     dp.driver_key,
                     dp.driver_name,
@@ -776,8 +1034,8 @@ class Database:
                     COALESCE(sdp.steward_adjustment, 0.0) AS steward_adjustment,
                     COALESCE(sdp.steward_notes, '') AS steward_notes,
                     COALESCE(sdp.active, 1) AS active
-                FROM driver_profiles dp
-                LEFT JOIN season_driver_profiles sdp
+                FROM {t['driver_profiles']} dp
+                LEFT JOIN {t['season_driver_profiles']} sdp
                   ON sdp.driver_key = dp.driver_key
                  AND sdp.season_name = ?
                  AND sdp.series_class = ?
@@ -786,20 +1044,22 @@ class Database:
                 (season_name, sclass, driver_key),
             ).fetchone()
         return conn.execute(
-            "SELECT * FROM driver_profiles WHERE driver_key = ?",
+            f"SELECT * FROM {t['driver_profiles']} WHERE driver_key = ?",
             (driver_key,),
         ).fetchone()
 
     def get_driver_profiles(
         self,
         season_name: Optional[str] = None,
-        series_class: str = "GT3",
+        series_class: Optional[str] = None,
+        series_id: str = DEFAULT_SERIES_ID,
     ) -> dict[str, DriverProfile]:
-        sclass = normalize_series_class(series_class)
+        t = self._tables(series_id)
+        sclass = normalize_class_for_series(series_id, series_class)
         with self._connect() as conn:
             if season_name is not None:
                 rows = conn.execute(
-                    """
+                    f"""
                     SELECT
                         dp.driver_key,
                         dp.driver_name,
@@ -809,8 +1069,8 @@ class Database:
                         COALESCE(sdp.steward_adjustment, 0.0) AS steward_adjustment,
                         COALESCE(sdp.steward_notes, '') AS steward_notes,
                         COALESCE(sdp.active, 1) AS active
-                    FROM driver_profiles dp
-                    LEFT JOIN season_driver_profiles sdp
+                    FROM {t['driver_profiles']} dp
+                    LEFT JOIN {t['season_driver_profiles']} sdp
                       ON sdp.driver_key = dp.driver_key
                      AND sdp.season_name = ?
                      AND sdp.series_class = ?
@@ -820,7 +1080,7 @@ class Database:
                 ).fetchall()
             else:
                 rows = conn.execute(
-                    "SELECT * FROM driver_profiles ORDER BY driver_name COLLATE NOCASE ASC"
+                    f"SELECT * FROM {t['driver_profiles']} ORDER BY driver_name COLLATE NOCASE ASC"
                 ).fetchall()
             return {r["driver_key"]: self._row_to_profile(r) for r in rows}
 
@@ -830,18 +1090,19 @@ class Database:
         active: bool,
         driver_name: Optional[str] = None,
         season_name: Optional[str] = None,
-        series_class: str = "GT3",
+        series_class: Optional[str] = None,
+        series_id: str = DEFAULT_SERIES_ID,
     ) -> DriverProfile:
-        """Mark a driver Active or Inactive (scoped per season & series class when season_name is given)."""
         val = 1 if active else 0
-        sclass = normalize_series_class(series_class)
+        t = self._tables(series_id)
+        sclass = normalize_class_for_series(series_id, series_class)
         with self._connect() as conn:
             if season_name is not None:
-                self._ensure_season_row(conn, season_name)
-                self._ensure_driver_row(conn, driver_key, driver_name)
+                self._ensure_season_row(conn, t, season_name)
+                self._ensure_driver_row(conn, t, driver_key, driver_name)
                 conn.execute(
-                    """
-                    INSERT INTO season_driver_profiles (season_name, series_class, driver_key, active)
+                    f"""
+                    INSERT INTO {t['season_driver_profiles']} (season_name, series_class, driver_key, active)
                     VALUES (?, ?, ?, ?)
                     ON CONFLICT(season_name, series_class, driver_key) DO UPDATE SET
                         active = excluded.active
@@ -850,23 +1111,25 @@ class Database:
                 )
             else:
                 existing = conn.execute(
-                    "SELECT * FROM driver_profiles WHERE driver_key = ?",
+                    f"SELECT * FROM {t['driver_profiles']} WHERE driver_key = ?",
                     (driver_key,),
                 ).fetchone()
                 if existing:
                     conn.execute(
-                        "UPDATE driver_profiles SET active = ? WHERE driver_key = ?",
+                        f"UPDATE {t['driver_profiles']} SET active = ? WHERE driver_key = ?",
                         (val, driver_key),
                     )
                 else:
                     conn.execute(
-                        """
-                        INSERT INTO driver_profiles (driver_key, driver_name, active)
+                        f"""
+                        INSERT INTO {t['driver_profiles']} (driver_key, driver_name, active)
                         VALUES (?, ?, ?)
                         """,
                         (driver_key, driver_name or driver_key, val),
                     )
-            row = self._fetch_profile_row(conn, driver_key, season_name, sclass)
+            row = self._fetch_profile_row(
+                conn, t, driver_key, season_name, sclass, series_id=series_id
+            )
             return self._row_to_profile(row)
 
     def set_driver_league_class(
@@ -875,22 +1138,19 @@ class Database:
         current_league_class: Optional[str],
         driver_name: Optional[str] = None,
         season_name: Optional[str] = None,
-        series_class: str = "GT3",
+        series_class: Optional[str] = None,
+        series_id: str = DEFAULT_SERIES_ID,
     ) -> DriverProfile:
-        """Assign or clear a driver's league placement (GTD Pro / GTD / None), scoped per season & class when season_name is given."""
-        clean_cls = (
-            current_league_class
-            if current_league_class in ("GTD Pro", "GTD")
-            else None
-        )
-        sclass = normalize_series_class(series_class)
+        t = self._tables(series_id)
+        sclass = normalize_class_for_series(series_id, series_class)
+        clean_cls = validate_tier_value(current_league_class, series_id, sclass)
         with self._connect() as conn:
             if season_name is not None:
-                self._ensure_season_row(conn, season_name)
-                self._ensure_driver_row(conn, driver_key, driver_name)
+                self._ensure_season_row(conn, t, season_name)
+                self._ensure_driver_row(conn, t, driver_key, driver_name)
                 conn.execute(
-                    """
-                    INSERT INTO season_driver_profiles (season_name, series_class, driver_key, current_league_class)
+                    f"""
+                    INSERT INTO {t['season_driver_profiles']} (season_name, series_class, driver_key, current_league_class)
                     VALUES (?, ?, ?, ?)
                     ON CONFLICT(season_name, series_class, driver_key) DO UPDATE SET
                         current_league_class = excluded.current_league_class
@@ -899,49 +1159,52 @@ class Database:
                 )
             else:
                 existing = conn.execute(
-                    "SELECT * FROM driver_profiles WHERE driver_key = ?",
+                    f"SELECT * FROM {t['driver_profiles']} WHERE driver_key = ?",
                     (driver_key,),
                 ).fetchone()
                 if existing:
                     conn.execute(
-                        "UPDATE driver_profiles SET current_league_class = ? WHERE driver_key = ?",
+                        f"UPDATE {t['driver_profiles']} SET current_league_class = ? WHERE driver_key = ?",
                         (clean_cls, driver_key),
                     )
                 else:
                     conn.execute(
-                        """
-                        INSERT INTO driver_profiles (driver_key, driver_name, current_league_class)
+                        f"""
+                        INSERT INTO {t['driver_profiles']} (driver_key, driver_name, current_league_class)
                         VALUES (?, ?, ?)
                         """,
                         (driver_key, driver_name or driver_key, clean_cls),
                     )
-            row = self._fetch_profile_row(conn, driver_key, season_name, sclass)
+            row = self._fetch_profile_row(
+                conn, t, driver_key, season_name, sclass, series_id=series_id
+            )
             return self._row_to_profile(row)
 
     def bulk_set_driver_league_classes(
         self,
         updates: dict[str, Optional[str]],
         season_name: Optional[str] = None,
-        series_class: str = "GT3",
+        series_class: Optional[str] = None,
+        series_id: str = DEFAULT_SERIES_ID,
     ) -> int:
-        """Atomically update current_league_class for multiple drivers (scoped per season & class when season_name is given)."""
         count = 0
-        sclass = normalize_series_class(series_class)
+        t = self._tables(series_id)
+        sclass = normalize_class_for_series(series_id, series_class)
         with self._connect() as conn:
             if season_name is not None:
-                self._ensure_season_row(conn, season_name)
+                self._ensure_season_row(conn, t, season_name)
             for dkey, cls_val in updates.items():
-                clean_cls = cls_val if cls_val in ("GTD Pro", "GTD") else None
+                clean_cls = validate_tier_value(cls_val, series_id, sclass)
                 if season_name is not None:
                     exists = conn.execute(
-                        "SELECT 1 FROM driver_profiles WHERE driver_key = ?",
+                        f"SELECT 1 FROM {t['driver_profiles']} WHERE driver_key = ?",
                         (dkey,),
                     ).fetchone()
                     if not exists:
                         continue
                     conn.execute(
-                        """
-                        INSERT INTO season_driver_profiles (season_name, series_class, driver_key, current_league_class)
+                        f"""
+                        INSERT INTO {t['season_driver_profiles']} (season_name, series_class, driver_key, current_league_class)
                         VALUES (?, ?, ?, ?)
                         ON CONFLICT(season_name, series_class, driver_key) DO UPDATE SET
                             current_league_class = excluded.current_league_class
@@ -951,7 +1214,7 @@ class Database:
                     count += 1
                 else:
                     cur = conn.execute(
-                        "UPDATE driver_profiles SET current_league_class = ? WHERE driver_key = ?",
+                        f"UPDATE {t['driver_profiles']} SET current_league_class = ? WHERE driver_key = ?",
                         (clean_cls, dkey),
                     )
                     count += cur.rowcount
@@ -965,117 +1228,124 @@ class Database:
         current_league_class: Optional[str] = None,
         steward_notes: str = "",
         season_name: Optional[str] = None,
-        series_class: str = "GT3",
+        series_class: Optional[str] = None,
+        series_id: str = DEFAULT_SERIES_ID,
     ) -> DriverProfile:
-        """Manually add or update a driver in the league roster (scoped per season & class when season_name is given)."""
         clean_name = driver_name.strip()
         if not clean_name:
             raise ValueError("Driver name cannot be empty.")
-        clean_cls = (
-            current_league_class
-            if current_league_class in ("GTD Pro", "GTD")
-            else None
-        )
+        t = self._tables(series_id)
+        sclass = normalize_class_for_series(series_id, series_class)
+        clean_cls = validate_tier_value(current_league_class, series_id, sclass)
         clean_cid = str(cust_id).strip() if cust_id and str(cust_id).strip() else None
         clean_notes = steward_notes.strip()
-        sclass = normalize_series_class(series_class)
         with self._connect() as conn:
             if season_name is not None:
-                self._ensure_season_row(conn, season_name)
+                self._ensure_season_row(conn, t, season_name)
                 conn.execute(
-                    """
-                    INSERT INTO driver_profiles (driver_key, driver_name, cust_id)
+                    f"""
+                    INSERT INTO {t['driver_profiles']} (driver_key, driver_name, cust_id)
                     VALUES (?, ?, ?)
                     ON CONFLICT(driver_key) DO UPDATE SET
                         driver_name = excluded.driver_name,
-                        cust_id = COALESCE(excluded.cust_id, driver_profiles.cust_id)
+                        cust_id = COALESCE(excluded.cust_id, {t['driver_profiles']}.cust_id)
                     """,
                     (driver_key, clean_name, clean_cid),
                 )
                 conn.execute(
-                    """
-                    INSERT INTO season_driver_profiles (
+                    f"""
+                    INSERT INTO {t['season_driver_profiles']} (
                         season_name, series_class, driver_key, current_league_class, steward_notes
                     ) VALUES (?, ?, ?, ?, ?)
                     ON CONFLICT(season_name, series_class, driver_key) DO UPDATE SET
                         current_league_class = excluded.current_league_class,
                         steward_notes = CASE
                             WHEN excluded.steward_notes != '' THEN excluded.steward_notes
-                            ELSE season_driver_profiles.steward_notes
+                            ELSE {t['season_driver_profiles']}.steward_notes
                         END
                     """,
                     (season_name, sclass, driver_key, clean_cls, clean_notes),
                 )
             else:
                 conn.execute(
-                    """
-                    INSERT INTO driver_profiles (
+                    f"""
+                    INSERT INTO {t['driver_profiles']} (
                         driver_key, driver_name, cust_id,
                         current_league_class, steward_notes
                     ) VALUES (?, ?, ?, ?, ?)
                     ON CONFLICT(driver_key) DO UPDATE SET
                         driver_name = excluded.driver_name,
-                        cust_id = COALESCE(excluded.cust_id, driver_profiles.cust_id),
+                        cust_id = COALESCE(excluded.cust_id, {t['driver_profiles']}.cust_id),
                         current_league_class = excluded.current_league_class,
                         steward_notes = CASE
                             WHEN excluded.steward_notes != '' THEN excluded.steward_notes
-                            ELSE driver_profiles.steward_notes
+                            ELSE {t['driver_profiles']}.steward_notes
                         END
                     """,
                     (driver_key, clean_name, clean_cid, clean_cls, clean_notes),
                 )
-            row = self._fetch_profile_row(conn, driver_key, season_name, sclass)
+            row = self._fetch_profile_row(
+                conn, t, driver_key, season_name, sclass, series_id=series_id
+            )
             return self._row_to_profile(row)
 
-    def delete_driver_profile(self, driver_key: str) -> None:
+    def delete_driver_profile(
+        self, driver_key: str, series_id: str = DEFAULT_SERIES_ID
+    ) -> None:
+        t = self._tables(series_id)
         with self._connect() as conn:
             conn.execute(
-                "DELETE FROM driver_profiles WHERE driver_key = ?", (driver_key,)
+                f"DELETE FROM {t['driver_profiles']} WHERE driver_key = ?",
+                (driver_key,),
             )
 
-    def get_driver_class_membership(self) -> dict[str, set[str]]:
-        """Map each driver_key to the set of series_class values ('GT3', 'LMP2', 'GTP') they have entries in."""
+    def get_driver_class_membership(
+        self, series_id: str = DEFAULT_SERIES_ID
+    ) -> dict[str, set[str]]:
+        t = self._tables(series_id)
         membership: dict[str, set[str]] = {}
         with self._connect() as conn:
             rows = conn.execute(
-                """
+                f"""
                 SELECT DISTINCT e.driver_key, s.series_class
-                FROM entries e
-                JOIN sessions s ON s.id = e.session_id
+                FROM {t['entries']} e
+                JOIN {t['sessions']} s ON s.id = e.session_id
                 """
             ).fetchall()
             for r in rows:
                 membership.setdefault(r["driver_key"], set()).add(
-                    normalize_series_class(r["series_class"])
+                    normalize_class_for_series(series_id, r["series_class"])
                 )
         return membership
 
     def get_driver_latest_telemetry(
-        self, series_class: Optional[str] = None
+        self,
+        series_class: Optional[str] = None,
+        series_id: str = DEFAULT_SERIES_ID,
     ) -> dict[str, dict[str, Any]]:
-        """Fetch latest car, iRating, and total imported races per driver (optionally scoped to one class)."""
+        t = self._tables(series_id)
         with self._connect() as conn:
             if series_class and series_class != "__all__":
-                sclass = normalize_series_class(series_class)
+                sclass = normalize_class_for_series(series_id, series_class)
                 rows = conn.execute(
-                    """
+                    f"""
                     SELECT
                         e.driver_key,
                         COUNT(DISTINCT e.session_id) AS total_races,
                         (
-                            SELECT e2.car_name FROM entries e2
-                            JOIN sessions s2 ON s2.id = e2.session_id
+                            SELECT e2.car_name FROM {t['entries']} e2
+                            JOIN {t['sessions']} s2 ON s2.id = e2.session_id
                             WHERE e2.driver_key = e.driver_key AND e2.car_name != '' AND s2.series_class = ?
                             ORDER BY e2.id DESC LIMIT 1
                         ) AS latest_car,
                         (
-                            SELECT e3.irating FROM entries e3
-                            JOIN sessions s3 ON s3.id = e3.session_id
+                            SELECT e3.irating FROM {t['entries']} e3
+                            JOIN {t['sessions']} s3 ON s3.id = e3.session_id
                             WHERE e3.driver_key = e.driver_key AND e3.irating IS NOT NULL AND s3.series_class = ?
                             ORDER BY e3.id DESC LIMIT 1
                         ) AS latest_irating
-                    FROM entries e
-                    JOIN sessions s ON s.id = e.session_id
+                    FROM {t['entries']} e
+                    JOIN {t['sessions']} s ON s.id = e.session_id
                     WHERE s.series_class = ?
                     GROUP BY e.driver_key
                     """,
@@ -1083,21 +1353,21 @@ class Database:
                 ).fetchall()
             else:
                 rows = conn.execute(
-                    """
+                    f"""
                     SELECT
                         e.driver_key,
                         COUNT(DISTINCT e.session_id) AS total_races,
                         (
-                            SELECT e2.car_name FROM entries e2
+                            SELECT e2.car_name FROM {t['entries']} e2
                             WHERE e2.driver_key = e.driver_key AND e2.car_name != ''
                             ORDER BY e2.id DESC LIMIT 1
                         ) AS latest_car,
                         (
-                            SELECT e3.irating FROM entries e3
+                            SELECT e3.irating FROM {t['entries']} e3
                             WHERE e3.driver_key = e.driver_key AND e3.irating IS NOT NULL
                             ORDER BY e3.id DESC LIMIT 1
                         ) AS latest_irating
-                    FROM entries e
+                    FROM {t['entries']} e
                     GROUP BY e.driver_key
                     """
                 ).fetchall()
@@ -1120,16 +1390,18 @@ class Database:
         current_league_class: Any = ...,
         active: Any = ...,
         season_name: Optional[str] = None,
-        series_class: str = "GT3",
+        series_class: Optional[str] = None,
+        series_id: str = DEFAULT_SERIES_ID,
     ) -> DriverProfile:
-        clean_lock = locked_class if locked_class in ("GTD Pro", "GTD") else None
-        sclass = normalize_series_class(series_class)
+        t = self._tables(series_id)
+        sclass = normalize_class_for_series(series_id, series_class)
+        clean_lock = validate_tier_value(locked_class, series_id, sclass)
         with self._connect() as conn:
             if season_name is not None:
-                self._ensure_season_row(conn, season_name)
-                self._ensure_driver_row(conn, driver_key, driver_name)
+                self._ensure_season_row(conn, t, season_name)
+                self._ensure_driver_row(conn, t, driver_key, driver_name)
                 existing_s = conn.execute(
-                    "SELECT * FROM season_driver_profiles WHERE season_name = ? AND series_class = ? AND driver_key = ?",
+                    f"SELECT * FROM {t['season_driver_profiles']} WHERE season_name = ? AND series_class = ? AND driver_key = ?",
                     (season_name, sclass, driver_key),
                 ).fetchone()
                 if current_league_class is ...:
@@ -1137,18 +1409,16 @@ class Database:
                         existing_s["current_league_class"] if existing_s else None
                     )
                 else:
-                    clean_current = (
-                        current_league_class
-                        if current_league_class in ("GTD Pro", "GTD")
-                        else None
+                    clean_current = validate_tier_value(
+                        current_league_class, series_id, sclass
                     )
                 if active is ...:
                     clean_active = int(existing_s["active"]) if existing_s else 1
                 else:
                     clean_active = 1 if active else 0
                 conn.execute(
-                    """
-                    INSERT INTO season_driver_profiles (
+                    f"""
+                    INSERT INTO {t['season_driver_profiles']} (
                         season_name, series_class, driver_key, current_league_class,
                         locked_class, steward_adjustment, steward_notes, active
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -1170,11 +1440,13 @@ class Database:
                         clean_active,
                     ),
                 )
-                row = self._fetch_profile_row(conn, driver_key, season_name, sclass)
+                row = self._fetch_profile_row(
+                    conn, t, driver_key, season_name, sclass, series_id=series_id
+                )
                 return self._row_to_profile(row)
 
             existing = conn.execute(
-                "SELECT * FROM driver_profiles WHERE driver_key = ?",
+                f"SELECT * FROM {t['driver_profiles']} WHERE driver_key = ?",
                 (driver_key,),
             ).fetchone()
             if current_league_class is ...:
@@ -1182,10 +1454,8 @@ class Database:
                     existing["current_league_class"] if existing else None
                 )
             else:
-                clean_current = (
-                    current_league_class
-                    if current_league_class in ("GTD Pro", "GTD")
-                    else None
+                clean_current = validate_tier_value(
+                    current_league_class, series_id, sclass
                 )
             if active is ...:
                 clean_active = int(existing["active"]) if existing else 1
@@ -1195,8 +1465,8 @@ class Database:
             if existing:
                 name = driver_name or existing["driver_name"]
                 conn.execute(
-                    """
-                    UPDATE driver_profiles
+                    f"""
+                    UPDATE {t['driver_profiles']}
                     SET driver_name = ?, current_league_class = ?,
                         locked_class = ?, steward_adjustment = ?,
                         steward_notes = ?, active = ?
@@ -1215,8 +1485,8 @@ class Database:
             else:
                 name = driver_name or driver_key
                 conn.execute(
-                    """
-                    INSERT INTO driver_profiles (
+                    f"""
+                    INSERT INTO {t['driver_profiles']} (
                         driver_key, driver_name, current_league_class,
                         locked_class, steward_adjustment, steward_notes, active
                     ) VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -1232,7 +1502,7 @@ class Database:
                     ),
                 )
             row = conn.execute(
-                "SELECT * FROM driver_profiles WHERE driver_key = ?",
+                f"SELECT * FROM {t['driver_profiles']} WHERE driver_key = ?",
                 (driver_key,),
             ).fetchone()
             return self._row_to_profile(row)
@@ -1252,85 +1522,120 @@ class Database:
 
     # ── Config & Presets ──────────────────────────────────────────────────────
 
-    def _config_key(self, season_name: str, series_class: str = "GT3") -> str:
-        sclass = normalize_series_class(series_class)
+    def _config_key(
+        self,
+        season_name: str,
+        series_class: Optional[str] = None,
+        series_id: str = DEFAULT_SERIES_ID,
+    ) -> str:
+        sclass = normalize_class_for_series(series_id, series_class)
         if sclass == "GT3":
             return f"config:{season_name}"
         return f"config:{sclass}:{season_name}"
 
-    def get_config(
-        self, season_name: str = "__default__", series_class: str = "GT3"
+    def _default_scoring_config(
+        self, series_id: str, series_class: Optional[str]
     ) -> ScoringConfig:
-        sclass = normalize_series_class(series_class)
+        cdef = get_class_def(series_id, series_class)
+        overrides = default_goalpost_overrides(cdef.tiers)
+        return ScoringConfig.from_dict(overrides)
+
+    def _default_preseason_config(self, series_id: str) -> PreseasonConfig:
+        ps_cls = get_series(series_id).preseason_class()
+        overrides = default_goalpost_overrides(ps_cls.tiers)
+        return PreseasonConfig.from_dict(overrides)
+
+    def get_config(
+        self,
+        season_name: str = "__default__",
+        series_class: Optional[str] = None,
+        series_id: str = DEFAULT_SERIES_ID,
+    ) -> ScoringConfig:
+        t = self._tables(series_id)
+        sclass = normalize_class_for_series(series_id, series_class)
         with self._connect() as conn:
             row = conn.execute(
-                "SELECT value_json FROM settings WHERE key = ?",
-                (self._config_key(season_name, sclass),),
+                f"SELECT value_json FROM {t['settings']} WHERE key = ?",
+                (self._config_key(season_name, sclass, series_id),),
             ).fetchone()
             if not row and sclass != "GT3":
                 row = conn.execute(
-                    "SELECT value_json FROM settings WHERE key = ?",
+                    f"SELECT value_json FROM {t['settings']} WHERE key = ?",
                     (f"config:{season_name}",),
                 ).fetchone()
             if not row and season_name != "__default__":
                 row = conn.execute(
-                    "SELECT value_json FROM settings WHERE key = ?",
+                    f"SELECT value_json FROM {t['settings']} WHERE key = ?",
                     ("config:__default__",),
                 ).fetchone()
             if not row:
-                return ScoringConfig()
+                return self._default_scoring_config(series_id, sclass)
             return ScoringConfig.from_dict(json.loads(row["value_json"]))
 
     def save_config(
         self,
         config: ScoringConfig,
         season_name: str = "__default__",
-        series_class: str = "GT3",
+        series_class: Optional[str] = None,
+        series_id: str = DEFAULT_SERIES_ID,
     ) -> None:
+        t = self._tables(series_id)
         payload = json.dumps(config.to_dict())
-        key = self._config_key(season_name, series_class)
+        key = self._config_key(season_name, series_class, series_id)
         with self._connect() as conn:
             conn.execute(
-                """
-                INSERT INTO settings(key, value_json) VALUES (?, ?)
+                f"""
+                INSERT INTO {t['settings']}(key, value_json) VALUES (?, ?)
                 ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json
                 """,
                 (key, payload),
             )
 
-    def get_preseason_config(self, season_name: str = "__default__") -> PreseasonConfig:
+    def get_preseason_config(
+        self,
+        season_name: str = "__default__",
+        series_id: str = DEFAULT_SERIES_ID,
+    ) -> PreseasonConfig:
+        t = self._tables(series_id)
         with self._connect() as conn:
             row = conn.execute(
-                "SELECT value_json FROM settings WHERE key = ?",
+                f"SELECT value_json FROM {t['settings']} WHERE key = ?",
                 (f"preseason_config:{season_name}",),
             ).fetchone()
             if not row and season_name != "__default__":
                 row = conn.execute(
-                    "SELECT value_json FROM settings WHERE key = ?",
+                    f"SELECT value_json FROM {t['settings']} WHERE key = ?",
                     ("preseason_config:__default__",),
                 ).fetchone()
             if not row:
-                return PreseasonConfig()
+                return self._default_preseason_config(series_id)
             return PreseasonConfig.from_dict(json.loads(row["value_json"]))
 
     def save_preseason_config(
-        self, config: PreseasonConfig, season_name: str = "__default__"
+        self,
+        config: PreseasonConfig,
+        season_name: str = "__default__",
+        series_id: str = DEFAULT_SERIES_ID,
     ) -> None:
+        t = self._tables(series_id)
         payload = json.dumps(config.to_dict())
         with self._connect() as conn:
             conn.execute(
-                """
-                INSERT INTO settings(key, value_json) VALUES (?, ?)
+                f"""
+                INSERT INTO {t['settings']}(key, value_json) VALUES (?, ?)
                 ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json
                 """,
                 (f"preseason_config:{season_name}", payload),
             )
 
-    def get_presets(self) -> dict[str, dict[str, Any]]:
+    def get_presets(
+        self, series_id: str = DEFAULT_SERIES_ID
+    ) -> dict[str, dict[str, Any]]:
+        t = self._tables(series_id)
         presets = dict(DEFAULT_PRESETS)
         with self._connect() as conn:
             row = conn.execute(
-                "SELECT value_json FROM settings WHERE key = 'custom_presets'"
+                f"SELECT value_json FROM {t['settings']} WHERE key = 'custom_presets'"
             ).fetchone()
             if row:
                 custom = json.loads(row["value_json"])
@@ -1338,38 +1643,47 @@ class Database:
                     presets.update(custom)
         return presets
 
-    def save_custom_preset(self, name: str, config: ScoringConfig) -> dict[str, dict[str, Any]]:
+    def save_custom_preset(
+        self,
+        name: str,
+        config: ScoringConfig,
+        series_id: str = DEFAULT_SERIES_ID,
+    ) -> dict[str, dict[str, Any]]:
         clean = name.strip()
         if not clean:
             raise ValueError("Preset name cannot be empty.")
+        t = self._tables(series_id)
         with self._connect() as conn:
             row = conn.execute(
-                "SELECT value_json FROM settings WHERE key = 'custom_presets'"
+                f"SELECT value_json FROM {t['settings']} WHERE key = 'custom_presets'"
             ).fetchone()
             custom: dict[str, Any] = json.loads(row["value_json"]) if row else {}
             custom[clean] = config.to_dict()
             conn.execute(
-                """
-                INSERT INTO settings(key, value_json) VALUES ('custom_presets', ?)
+                f"""
+                INSERT INTO {t['settings']}(key, value_json) VALUES ('custom_presets', ?)
                 ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json
                 """,
                 (json.dumps(custom),),
             )
-        return self.get_presets()
+        return self.get_presets(series_id=series_id)
 
-    def delete_custom_preset(self, name: str) -> dict[str, dict[str, Any]]:
+    def delete_custom_preset(
+        self, name: str, series_id: str = DEFAULT_SERIES_ID
+    ) -> dict[str, dict[str, Any]]:
+        t = self._tables(series_id)
         with self._connect() as conn:
             row = conn.execute(
-                "SELECT value_json FROM settings WHERE key = 'custom_presets'"
+                f"SELECT value_json FROM {t['settings']} WHERE key = 'custom_presets'"
             ).fetchone()
             if row:
                 custom: dict[str, Any] = json.loads(row["value_json"])
                 custom.pop(name, None)
                 conn.execute(
-                    "UPDATE settings SET value_json = ? WHERE key = 'custom_presets'",
+                    f"UPDATE {t['settings']} SET value_json = ? WHERE key = 'custom_presets'",
                     (json.dumps(custom),),
                 )
-        return self.get_presets()
+        return self.get_presets(series_id=series_id)
 
     @staticmethod
     def _row_to_entry(r: sqlite3.Row) -> RaceEntry:

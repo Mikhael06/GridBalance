@@ -371,11 +371,10 @@
       const powerScore =
         Math.round(clamp(baseScore + adj - missedPenalty, SCORE_FLOOR, 100) * 100) / 100;
 
-      // Strictly use Current League Class standing (never Projected Class)
-      const currentClass =
-        d.current_league_class === "GTD Pro" || d.current_league_class === "GTD"
-          ? d.current_league_class
-          : null;
+      // Strictly use Current League Class standing (any valid tier for active series)
+      const validTiers = Array.isArray(ev.tiers) && ev.tiers.length ? ev.tiers : null;
+      const rawCurrent = d.current_league_class ? String(d.current_league_class).trim() : "";
+      const currentClass = rawCurrent && (!validTiers || validTiers.includes(rawCurrent)) ? rawCurrent : null;
 
       return {
         ...d,
@@ -405,10 +404,13 @@
     return { drivers: ranked, effectiveWeights };
   }
 
-  function classTheme(cls) {
-    if (cls === "GTD Pro") {
+  function classTheme(cls, tiers) {
+    const c = String(cls || "").trim();
+    const list = Array.isArray(tiers) ? tiers : [];
+    const idx = list.indexOf(c);
+    if (c === "GTD Pro" || c === "LMGT3 Pro" || c === "Pro" || (list.length >= 2 && idx === 0)) {
       return {
-        label: "GTD PRO",
+        label: c.toUpperCase(),
         accent: "#ef4444",
         pillBg: "#d91a21",
         bg: "rgba(239, 68, 68, 0.18)",
@@ -416,9 +418,19 @@
         fg: "#fca5a5",
       };
     }
-    if (cls === "GTD") {
+    if (c === "Pro-Am" || (list.length === 3 && idx === 1)) {
       return {
-        label: "GTD",
+        label: c.toUpperCase(),
+        accent: "#3b82f6",
+        pillBg: "#1d4ed8",
+        bg: "rgba(59, 130, 246, 0.18)",
+        border: "rgba(59, 130, 246, 0.55)",
+        fg: "#93c5fd",
+      };
+    }
+    if (c === "GTD" || c === "LMGT3 Am" || c === "Am" || (list.length >= 2 && idx === list.length - 1)) {
+      return {
+        label: c.toUpperCase(),
         accent: "#10b981",
         pillBg: "#058a5e",
         bg: "rgba(16, 185, 129, 0.16)",
@@ -426,7 +438,7 @@
         fg: "#6ee7b7",
       };
     }
-    if (cls === "LMP2") {
+    if (c === "LMP2") {
       return {
         label: "LMP2",
         accent: "#2563eb",
@@ -436,7 +448,7 @@
         fg: "#93c5fd",
       };
     }
-    if (cls === "GTP") {
+    if (c === "GTP") {
       return {
         label: "GTP",
         accent: "#f97316",
@@ -456,14 +468,32 @@
     };
   }
 
+  function seriesGradientStops(seriesId) {
+    const sid = String(seriesId || "imsa").toLowerCase();
+    if (sid === "wec") {
+      return ["#0ea5e9", "#2563eb", "#1d4ed8", "#1e1b4b"];
+    }
+    if (sid === "gtwc") {
+      return ["#9333ea", "#c026d3", "#be123c", "#881337"];
+    }
+    return ["#ff7400", "#fc4700", "#eb1704", "#dc0010"];
+  }
+
+  function resolveTiers(ev, opts, seriesClass) {
+    if (Array.isArray(opts.tiers)) return opts.tiers;
+    if (Array.isArray(ev.tiers)) return ev.tiers;
+    if (ev.goalpost && Array.isArray(ev.goalpost.tiers)) return ev.goalpost.tiers;
+    return seriesClass === "GT3" ? ["GTD Pro", "GTD"] : [];
+  }
+
   /**
-   * Main entry point — dispatches to Elbows Out IMSA theme (default) or Dark Telemetry theme.
+   * Main entry point — dispatches to Broadcast Poster theme (default) or Dark Telemetry theme.
    */
   function renderPowerRankingCanvas(canvas, opts) {
     const ev = opts.evaluation;
     if (!ev) return;
 
-    const theme = opts.theme || "eor_imsa";
+    const theme = opts.theme || "broadcast";
     if (theme === "dark") {
       renderDarkTelemetryCanvas(canvas, opts);
     } else {
@@ -472,15 +502,18 @@
   }
 
   /**
-   * ELBOWS OUT RACING — IMSA INVITATIONAL POSTER STYLE (matches uploaded reference graphic)
+   * SERIES BROADCAST POSTER STYLE (Supports 2-tier, 3-tier, and Rack & Stack)
    */
   function renderEorImsaCanvas(canvas, opts) {
     const ev = opts.evaluation;
     const isPre = opts.mode === "preseason";
+    const seriesId = String(opts.seriesId || ev.series_id || "imsa").toLowerCase();
+    const seriesName = String(opts.seriesName || (seriesId === "wec" ? "WEC" : seriesId === "gtwc" ? "GT WORLD CHALLENGE" : "IMSA")).toUpperCase();
     const seriesClass = String(opts.seriesClass || ev.series_class || "GT3").toUpperCase();
-    const isGt3 = seriesClass === "GT3";
-    const layout = isGt3 ? (opts.layout || "split") : "ladder";
-    const colorMode = opts.colorMode || "manufacturer"; // "manufacturer" | "class"
+    const tiers = resolveTiers(ev, opts, seriesClass);
+    const hasTiers = tiers.length >= 2;
+    const layout = hasTiers ? (opts.layout || "split") : "ladder";
+    const colorMode = opts.colorMode || "manufacturer";
     const showSub = opts.showSubScores !== false;
 
     const { drivers, effectiveWeights: ew } = computeOnTrackPowerRanking(
@@ -489,22 +522,25 @@
       opts.seasonEvaluation || null
     );
 
-    const proDrivers = drivers.filter((d) => d.current_class === "GTD Pro");
-    const gtdDrivers = drivers.filter((d) => d.current_class === "GTD");
-    const unassignedDrivers = drivers.filter((d) => !d.current_class);
+    const tierGroups = tiers.map((t) => ({
+      name: t,
+      list: drivers.filter((d) => d.current_class === t),
+    }));
+    const unassignedDrivers = hasTiers
+      ? drivers.filter((d) => !d.current_class || !tiers.includes(d.current_class))
+      : [];
 
-    // Compute prior-week on-track Power Rankings ONLY for week-to-week single-race views
     const showWeekMovement = Boolean(opts.isSingleRace && opts.prevEvaluation);
     const prevRanked = showWeekMovement
       ? computeOnTrackPowerRanking(opts.prevEvaluation, isPre).drivers
       : null;
     const toRankMap = (arr) => new Map(arr.map((drv, i) => [drv.driver_key, i + 1]));
 
-    const useSideBySide = isGt3 && layout === "split";
+    const useSideBySide = hasTiers && layout === "split";
+    const colCount = useSideBySide ? tiers.length : 1;
 
-    // Build sections inside the black rounded container
     const sections = [];
-    if (!isGt3) {
+    if (!hasTiers) {
       sections.push({
         title: seriesClass,
         list: drivers,
@@ -512,21 +548,19 @@
         prevRanks: prevRanked ? toRankMap(prevRanked) : null,
       });
     } else if (useSideBySide) {
-      sections.push({
-        title: "GTD PRO",
-        list: proDrivers,
-        showClassTag: false,
-        prevRanks: prevRanked ? toRankMap(prevRanked.filter((d) => d.current_class === "GTD Pro")) : null,
-      });
-      sections.push({
-        title: "GTD",
-        list: gtdDrivers,
-        showClassTag: false,
-        prevRanks: prevRanked ? toRankMap(prevRanked.filter((d) => d.current_class === "GTD")) : null,
+      tierGroups.forEach((tg) => {
+        sections.push({
+          title: tg.name.toUpperCase(),
+          list: tg.list,
+          showClassTag: false,
+          prevRanks: prevRanked
+            ? toRankMap(prevRanked.filter((d) => d.current_class === tg.name))
+            : null,
+        });
       });
     } else {
       sections.push({
-        title: isPre ? "GT3 PRE-SEASON" : "GT3",
+        title: isPre ? `${seriesClass} PRE-SEASON` : seriesClass,
         list: drivers,
         showClassTag: true,
         prevRanks: prevRanked ? toRankMap(prevRanked) : null,
@@ -543,23 +577,23 @@
           }
         : null;
 
-    const W = useSideBySide ? 1680 : 1080;
+    const W = useSideBySide ? (colCount === 3 ? 1960 : 1680) : 1080;
     const DPR = 2;
-    const outerPadX = useSideBySide ? 48 : 56;
-    const headerH = 314;
+    const outerPadX = useSideBySide ? 40 : 56;
+    const headerH = 210;
     const cardPadTop = 26;
     const cardPadBot = 26;
     const secHeadH = 44;
     const secGap = 24;
-    const rowH = useSideBySide ? 48 : 50;
+    const rowH = useSideBySide ? (colCount === 3 ? 46 : 48) : 50;
     const rowGap = 7;
 
     let cardContentH = 0;
     if (useSideBySide) {
-      const maxRows = Math.max(proDrivers.length, gtdDrivers.length, 1);
+      const maxRows = Math.max(...sections.map((s) => s.list.length), 1);
       cardContentH = secHeadH + maxRows * (rowH + rowGap) - rowGap;
       if (unassignedSec) {
-        const uRows = Math.ceil(unassignedSec.list.length / 2);
+        const uRows = Math.ceil(unassignedSec.list.length / colCount);
         cardContentH += secGap + secHeadH + uRows * (rowH + rowGap) - rowGap;
       }
     } else {
@@ -582,39 +616,37 @@
     const ctx = canvas.getContext("2d");
     ctx.scale(DPR, DPR);
 
-    // ── 1. Vibrant Elbows Out Orange → Deep Red Gradient Background ──────────
+    // ── 1. Series Gradient Background ────────────────────────────────────────
+    const stops = seriesGradientStops(seriesId);
     const bgGrad = ctx.createLinearGradient(0, 0, W, H * 0.72);
-    bgGrad.addColorStop(0, "#ff7400");
-    bgGrad.addColorStop(0.42, "#fc4700");
-    bgGrad.addColorStop(0.78, "#eb1704");
-    bgGrad.addColorStop(1, "#dc0010");
+    bgGrad.addColorStop(0, stops[0]);
+    bgGrad.addColorStop(0.42, stops[1]);
+    bgGrad.addColorStop(0.78, stops[2]);
+    bgGrad.addColorStop(1, stops[3]);
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle warm top-left radial glow to match poster depth
-    const radGlow = ctx.createRadialGradient(160, 120, 20, 160, 120, 620);
-    radGlow.addColorStop(0, "rgba(255, 180, 40, 0.22)");
-    radGlow.addColorStop(1, "rgba(255, 100, 0, 0)");
+    const radGlow = ctx.createRadialGradient(160, 100, 20, 160, 100, 640);
+    radGlow.addColorStop(0, "rgba(255, 255, 255, 0.16)");
+    radGlow.addColorStop(1, "rgba(255, 255, 255, 0)");
     ctx.fillStyle = radGlow;
     ctx.fillRect(0, 0, W, H);
 
-    // ── 2. Centered Official Elbows Out Racing — IMSA Invitational Logo ──────
-    const logoImg = ensureEorLogoLoaded(() => renderEorImsaCanvas(canvas, opts));
-    if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
-      const targetH = 236;
-      const targetW = targetH * (logoImg.naturalWidth / logoImg.naturalHeight);
-      const lx = (W - targetW) / 2;
-      const ly = 16;
-      ctx.save();
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(logoImg, lx, ly, targetW, targetH);
-      ctx.restore();
-    }
-
-    // Banner line directly above black card (e.g. "GT3 POWER RANKINGS — ROUND 3")
+    // ── 2. Centered Series & Brand Header ────────────────────────────────────
     ctx.save();
+    ctx.textAlign = "center";
     ctx.textBaseline = "middle";
+    ctx.font = "800 15px Consolas, monospace";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.fillText("GRIDBALANCE", W / 2, 46);
+
+    ctx.font = "italic 900 54px 'Segoe UI', 'Arial', sans-serif";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 3;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(seriesName, W / 2, 104);
+
     const customTitle = (opts.customTitle || "").trim();
     const scopeTitle = (opts.scopeTitle || "FULL SEASON").trim();
     const bannerText = (
@@ -623,13 +655,9 @@
         : `${seriesClass} POWER RANKINGS — ${scopeTitle}`
     ).toUpperCase();
 
-    ctx.textAlign = "center";
-    ctx.font = "italic 800 30px 'Segoe UI', 'Arial', sans-serif";
-    ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
-    ctx.shadowBlur = 8;
-    ctx.shadowOffsetY = 2;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(truncateText(ctx, bannerText, W - outerPadX * 2), W / 2, 286);
+    ctx.font = "italic 800 28px 'Segoe UI', 'Arial', sans-serif";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
+    ctx.fillText(truncateText(ctx, bannerText, W - outerPadX * 2), W / 2, 166);
     ctx.restore();
 
     // ── 3. Solid Pitch-Black Rounded Container Card ──────────────────────────
@@ -650,24 +678,23 @@
     function drawDriverRow(d, idx, colLeftX, colW, rowY, sec, compact) {
       const displayRank = idx + 1;
       const make = detectManufacturer(d.car_name, seriesClass, idx);
-      const clsTh = classTheme(isGt3 ? d.current_class : seriesClass);
+      const clsTh = classTheme(hasTiers ? d.current_class : seriesClass, tiers);
       const pillColor = colorMode === "class" ? clsTh.pillBg : make.color;
+      const ultraCompact = compact && colCount === 3;
 
-      const chevronPad = showWeekMovement ? 26 : 0;
+      const chevronPad = showWeekMovement ? 24 : 0;
       const pLeft = colLeftX + chevronPad;
       const pWidth = colW - chevronPad;
 
-      // Week-to-week movement arrow vs. prior round (NEVER shown for Full Season)
       if (showWeekMovement && sec.prevRanks && sec.prevRanks.has(d.driver_key)) {
         const prevPos = sec.prevRanks.get(d.driver_key);
         if (prevPos > displayRank) {
-          drawChevron(ctx, colLeftX + 11, rowY + rowH / 2, true, "#22c55e");
+          drawChevron(ctx, colLeftX + 10, rowY + rowH / 2, true, "#22c55e");
         } else if (prevPos < displayRank) {
-          drawChevron(ctx, colLeftX + 11, rowY + rowH / 2, false, "#ef4444");
+          drawChevron(ctx, colLeftX + 10, rowY + rowH / 2, false, "#ef4444");
         }
       }
 
-      // Full-pill row bar
       ctx.save();
       roundRectPath(ctx, pLeft, rowY, pWidth, rowH, rowH / 2);
       ctx.fillStyle = pillColor;
@@ -681,43 +708,48 @@
       ctx.fill();
       ctx.restore();
 
-      // 1. Rank number
       ctx.save();
       ctx.shadowColor = "rgba(0, 0, 0, 0.36)";
       ctx.shadowBlur = 4;
       ctx.shadowOffsetY = 1;
       ctx.textBaseline = "middle";
       ctx.textAlign = "center";
-      ctx.font = compact
-        ? "italic 900 23px 'Segoe UI', 'Arial', sans-serif"
-        : "italic 900 27px 'Segoe UI', 'Arial', sans-serif";
+      ctx.font = ultraCompact
+        ? "italic 900 20px 'Segoe UI', 'Arial', sans-serif"
+        : compact
+          ? "italic 900 23px 'Segoe UI', 'Arial', sans-serif"
+          : "italic 900 27px 'Segoe UI', 'Arial', sans-serif";
       ctx.fillStyle = "#ffffff";
-      ctx.fillText(String(displayRank), pLeft + (compact ? 28 : 34), rowY + rowH / 2 + 1);
+      ctx.fillText(String(displayRank), pLeft + (ultraCompact ? 24 : compact ? 28 : 34), rowY + rowH / 2 + 1);
       ctx.restore();
 
-      // 2. Official Manufacturer Logo PNG
-      drawManufacturerBadge(ctx, make.id, pLeft + (compact ? 72 : 86), rowY + rowH / 2, () => {
+      drawManufacturerBadge(ctx, make.id, pLeft + (ultraCompact ? 60 : compact ? 72 : 86), rowY + rowH / 2, () => {
         renderEorImsaCanvas(canvas, opts);
       });
 
-      const scoreRightX = pLeft + pWidth - (compact ? 18 : 22);
-      const scoreReserve = compact ? 86 : 108;
+      const scoreRightX = pLeft + pWidth - (ultraCompact ? 14 : compact ? 18 : 22);
+      const scoreReserve = ultraCompact ? 76 : compact ? 86 : 108;
       let nameMaxRight = scoreRightX - scoreReserve;
 
-      // 3. Optional compact on-track sub-scores pill (NO iRating!)
       if (showSub) {
         const missPart = !isPre && d.missed_penalty > 0 ? ` · -${d.missed_penalty.toFixed(1)}` : "";
         const subText = isPre
-          ? `PACE ${d.pace_score !== null && d.pace_score !== undefined ? d.pace_score.toFixed(1) : "--"} · ${fmtLap(d.best_lap_time)}`
-          : compact
-            ? `Q ${d.quali_score !== null && d.quali_score !== undefined ? d.quali_score.toFixed(0) : "--"}·F ${d.finishing_score.toFixed(0)}·RC ${d.racecraft_score.toFixed(0)}${missPart}`
-            : `Q ${d.quali_score !== null && d.quali_score !== undefined ? d.quali_score.toFixed(1) : "--"} · F ${d.finishing_score.toFixed(1)} · RC ${d.racecraft_score.toFixed(1)}${missPart ? missPart + " MISS" : ""}`;
+          ? `PACE ${d.pace_score !== null && d.pace_score !== undefined ? d.pace_score.toFixed(1) : "--"}`
+          : ultraCompact
+            ? `Q${d.quali_score !== null && d.quali_score !== undefined ? d.quali_score.toFixed(0) : "-"} F${d.finishing_score.toFixed(0)} R${d.racecraft_score.toFixed(0)}`
+            : compact
+              ? `Q ${d.quali_score !== null && d.quali_score !== undefined ? d.quali_score.toFixed(0) : "--"}·F ${d.finishing_score.toFixed(0)}·RC ${d.racecraft_score.toFixed(0)}${missPart}`
+              : `Q ${d.quali_score !== null && d.quali_score !== undefined ? d.quali_score.toFixed(1) : "--"} · F ${d.finishing_score.toFixed(1)} · RC ${d.racecraft_score.toFixed(1)}${missPart ? missPart + " MISS" : ""}`;
         ctx.save();
-        ctx.font = compact ? "700 11px Consolas, monospace" : "700 12.5px Consolas, monospace";
-        const padSub = compact ? 7 : 9;
+        ctx.font = ultraCompact
+          ? "700 10px Consolas, monospace"
+          : compact
+            ? "700 11px Consolas, monospace"
+            : "700 12.5px Consolas, monospace";
+        const padSub = ultraCompact ? 6 : compact ? 7 : 9;
         const sw = ctx.measureText(subText).width + padSub * 2;
-        const pillH = compact ? 23 : 26;
-        const sx = scoreRightX - (compact ? 82 : 102) - sw;
+        const pillH = ultraCompact ? 21 : compact ? 23 : 26;
+        const sx = scoreRightX - (ultraCompact ? 72 : compact ? 82 : 102) - sw;
         roundRectPath(ctx, sx, rowY + (rowH - pillH) / 2, sw, pillH, pillH / 2);
         ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
         ctx.fill();
@@ -726,12 +758,12 @@
         ctx.textBaseline = "middle";
         ctx.fillText(subText, sx + padSub, rowY + rowH / 2 + 0.5);
         ctx.restore();
-        nameMaxRight = sx - 10;
+        nameMaxRight = sx - 8;
       }
 
-      let nameStartX = pLeft + (compact ? 108 : 128);
+      let nameStartX = pLeft + (ultraCompact ? 90 : compact ? 108 : 128);
       if (sec.showClassTag) {
-        const cLbl = d.current_class === "GTD Pro" ? "PRO" : d.current_class === "GTD" ? "GTD" : "UNASSG";
+        const cLbl = d.current_class ? d.current_class.toUpperCase() : "UNASSG";
         const cw = drawPill(
           ctx,
           nameStartX,
@@ -740,14 +772,13 @@
           "rgba(0, 0, 0, 0.36)",
           "rgba(255, 255, 255, 0.45)",
           "#ffffff",
-          "800 11px Consolas, monospace",
+          "800 10.5px Consolas, monospace",
           7,
           22
         );
         nameStartX += cw + 10;
       }
 
-      // 4. Bold italic uppercase Driver Name + subdued <25% participation annotation
       ctx.save();
       ctx.shadowColor = "rgba(0, 0, 0, 0.36)";
       ctx.shadowBlur = 4;
@@ -758,22 +789,24 @@
         ? `<25% (${d.season_races_attended}/${d.season_total_rounds})`
         : "";
       const lowFont = compact
-        ? "italic 600 11.5px 'Segoe UI', 'Arial', sans-serif"
+        ? "italic 600 11px 'Segoe UI', 'Arial', sans-serif"
         : "italic 600 13px 'Segoe UI', 'Arial', sans-serif";
       let tagReserve = 0;
       if (lowTag) {
         ctx.font = lowFont;
-        tagReserve = ctx.measureText(lowTag).width + 10;
+        tagReserve = ctx.measureText(lowTag).width + 8;
       }
-      ctx.font = compact
-        ? "italic 800 21px 'Segoe UI', 'Arial', sans-serif"
-        : "italic 800 25px 'Segoe UI', 'Arial', sans-serif";
+      ctx.font = ultraCompact
+        ? "italic 800 18px 'Segoe UI', 'Arial', sans-serif"
+        : compact
+          ? "italic 800 21px 'Segoe UI', 'Arial', sans-serif"
+          : "italic 800 25px 'Segoe UI', 'Arial', sans-serif";
       ctx.fillStyle = "#ffffff";
       const driverUpper = String(d.driver_name || "").toUpperCase();
       const drawnName = truncateText(
         ctx,
         driverUpper,
-        Math.max(70, nameMaxRight - nameStartX - tagReserve)
+        Math.max(60, nameMaxRight - nameStartX - tagReserve)
       );
       ctx.fillText(drawnName, nameStartX, rowY + rowH / 2 + 1);
       if (lowTag) {
@@ -782,16 +815,17 @@
         ctx.shadowBlur = 2;
         ctx.font = lowFont;
         ctx.fillStyle = "rgba(255, 255, 255, 0.58)";
-        ctx.fillText(lowTag, nameStartX + nameW + 8, rowY + rowH / 2 + 2);
+        ctx.fillText(lowTag, nameStartX + nameW + 6, rowY + rowH / 2 + 2);
       }
 
-      // 5. Right-aligned Power Score
       ctx.shadowColor = "rgba(0, 0, 0, 0.36)";
       ctx.shadowBlur = 4;
       ctx.textAlign = "right";
-      ctx.font = compact
-        ? "italic 900 24px 'Segoe UI', 'Arial', sans-serif"
-        : "italic 900 28px 'Segoe UI', 'Arial', sans-serif";
+      ctx.font = ultraCompact
+        ? "italic 900 21px 'Segoe UI', 'Arial', sans-serif"
+        : compact
+          ? "italic 900 24px 'Segoe UI', 'Arial', sans-serif"
+          : "italic 900 28px 'Segoe UI', 'Arial', sans-serif";
       ctx.fillStyle = "#ffffff";
       ctx.fillText(d.power_score.toFixed(2), scoreRightX, rowY + rowH / 2 + 1);
       ctx.restore();
@@ -799,38 +833,41 @@
 
     if (useSideBySide) {
       const cardPadX = 24;
-      const colGap = 36;
-      const colW = (cardW - cardPadX * 2 - colGap) / 2;
+      const colGap = colCount === 3 ? 26 : 36;
+      const colW = (cardW - cardPadX * 2 - colGap * (colCount - 1)) / colCount;
       const startY = cardY + cardPadTop;
-      const maxRows = Math.max(proDrivers.length, gtdDrivers.length, 1);
+      const maxRows = Math.max(...sections.map((s) => s.list.length), 1);
 
-      // Subtle center vertical divider between GTD PRO and GTD columns
-      const divX = cardX + cardW / 2;
-      ctx.save();
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(divX, startY + 6);
-      ctx.lineTo(divX, startY + secHeadH + maxRows * (rowH + rowGap) - rowGap - 4);
-      ctx.stroke();
-      ctx.restore();
+      // Subtle vertical dividers between tier columns
+      for (let c = 1; c < colCount; c++) {
+        const divX = cardX + cardPadX + c * colW + (c - 0.5) * colGap;
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(divX, startY + 6);
+        ctx.lineTo(divX, startY + secHeadH + maxRows * (rowH + rowGap) - rowGap - 4);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       sections.forEach((sec, colIdx) => {
         const colLeftX = cardX + cardPadX + colIdx * (colW + colGap);
-        const headerLeftX = colLeftX + (showWeekMovement ? 26 : 0);
+        const headerLeftX = colLeftX + (showWeekMovement ? 24 : 0);
 
-        // Section header (GTD PRO / GTD) + POWER SCORE
         ctx.save();
         ctx.textBaseline = "middle";
         ctx.textAlign = "left";
-        ctx.font = "italic 800 30px 'Segoe UI', 'Arial', sans-serif";
+        ctx.font = colCount === 3
+          ? "italic 800 26px 'Segoe UI', 'Arial', sans-serif"
+          : "italic 800 30px 'Segoe UI', 'Arial', sans-serif";
         ctx.fillStyle = "#ffffff";
         ctx.fillText(sec.title, headerLeftX + 2, startY + 18);
 
         ctx.textAlign = "right";
-        ctx.font = "italic 800 14px 'Segoe UI', 'Arial', sans-serif";
+        ctx.font = "italic 800 13px 'Segoe UI', 'Arial', sans-serif";
         ctx.fillStyle = "#f8fafc";
-        ctx.fillText("POWER SCORE", colLeftX + colW - 14, startY + 23);
+        ctx.fillText("POWER SCORE", colLeftX + colW - 12, startY + 23);
         ctx.restore();
 
         let curY = startY + secHeadH;
@@ -838,9 +875,9 @@
           ctx.save();
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.font = "italic 600 15px 'Segoe UI', sans-serif";
+          ctx.font = "italic 600 14px 'Segoe UI', sans-serif";
           ctx.fillStyle = "#64748b";
-          ctx.fillText("No drivers in this class yet", colLeftX + colW / 2, curY + rowH / 2);
+          ctx.fillText("No drivers in this tier yet", colLeftX + colW / 2, curY + rowH / 2);
           ctx.restore();
           return;
         }
@@ -855,14 +892,14 @@
         ctx.save();
         ctx.textBaseline = "middle";
         ctx.textAlign = "left";
-        ctx.font = "italic 800 24px 'Segoe UI', 'Arial', sans-serif";
+        ctx.font = "italic 800 22px 'Segoe UI', 'Arial', sans-serif";
         ctx.fillStyle = "#cbd5e1";
-        ctx.fillText(unassignedSec.title, cardX + cardPadX + (showWeekMovement ? 26 : 2), uStartY + 18);
+        ctx.fillText(unassignedSec.title, cardX + cardPadX + (showWeekMovement ? 24 : 2), uStartY + 18);
         ctx.restore();
 
         unassignedSec.list.forEach((d, idx) => {
-          const colIdx = idx % 2;
-          const rowIdx = Math.floor(idx / 2);
+          const colIdx = idx % colCount;
+          const rowIdx = Math.floor(idx / colCount);
           const colLeftX = cardX + cardPadX + colIdx * (colW + colGap);
           const ry = uStartY + secHeadH + rowIdx * (rowH + rowGap);
           drawDriverRow(d, idx, colLeftX, colW, ry, unassignedSec, true);
@@ -917,7 +954,7 @@
     const weightLine = isPre
       ? "ON-TRACK PACE ONLY (100% LAP TIME · iRATING EXCLUDED)"
       : `ON-TRACK WEIGHTS (iRATING EXCLUDED): QUALI ${ew.qualifying_pct.toFixed(0)}% · FINISH ${ew.finishing_pct.toFixed(0)}% · RACECRAFT ${ew.racecraft_pct.toFixed(0)}%${hasMissRule ? " · CONSEC. MISSED PENALTY (-1.5/RND)" : ""}`;
-    const metaSub = [opts.seasonName || "EOR LEAGUE", opts.scopeSub || ""].filter(Boolean).join(" · ").toUpperCase();
+    const metaSub = [seriesName, opts.seasonName || "LEAGUE", opts.scopeSub || ""].filter(Boolean).join(" · ").toUpperCase();
 
     ctx.save();
     ctx.textAlign = "center";
@@ -952,16 +989,19 @@
   }
 
   /**
-   * DARK TELEMETRY THEME (optional secondary theme preserved)
+   * DARK TELEMETRY THEME (supports 2-tier, 3-tier, and Rack & Stack)
    */
   function renderDarkTelemetryCanvas(canvas, opts) {
     const ev = opts.evaluation;
     const isPre = opts.mode === "preseason";
+    const seriesId = String(opts.seriesId || ev.series_id || "imsa").toLowerCase();
+    const seriesName = String(opts.seriesName || (seriesId === "wec" ? "WEC" : seriesId === "gtwc" ? "GT WORLD CHALLENGE" : "IMSA")).toUpperCase();
     const seriesClass = String(opts.seriesClass || ev.series_class || "GT3").toUpperCase();
-    const isGt3 = seriesClass === "GT3";
-    const layout = isGt3 ? (opts.layout || "ladder") : "ladder";
+    const tiers = resolveTiers(ev, opts, seriesClass);
+    const hasTiers = tiers.length >= 2;
+    const layout = hasTiers ? (opts.layout || "ladder") : "ladder";
     const showSub = opts.showSubScores !== false;
-    const title = (opts.customTitle || `EOR ${seriesClass} POWER RANKINGS`).toUpperCase();
+    const title = (opts.customTitle || `${seriesName} ${seriesClass} POWER RANKINGS`).toUpperCase();
     const scopeTitle = (opts.scopeTitle || "FULL SEASON").toUpperCase();
     const scopeSub = opts.scopeSub || "";
 
@@ -971,11 +1011,15 @@
       opts.seasonEvaluation || null
     );
 
-    const proDrivers = drivers.filter((d) => d.current_class === "GTD Pro");
-    const gtdDrivers = drivers.filter((d) => d.current_class === "GTD");
-    const unassignedDrivers = drivers.filter((d) => !d.current_class);
+    const tierGroups = tiers.map((t) => ({
+      name: t,
+      list: drivers.filter((d) => d.current_class === t),
+    }));
+    const unassignedDrivers = hasTiers
+      ? drivers.filter((d) => !d.current_class || !tiers.includes(d.current_class))
+      : [];
 
-    const W = 1280;
+    const W = layout === "split" && tiers.length === 3 ? 1560 : 1280;
     const DPR = 2;
     const headerH = 148;
     const footerH = 52;
@@ -984,11 +1028,9 @@
     const rowGap = 7;
 
     let bodyH = 120;
-    if (layout === "split" && isGt3) {
-      const maxColRows = Math.max(proDrivers.length, gtdDrivers.length, 1);
-      const unassignedBlockH = unassignedDrivers.length
-        ? 44 + Math.ceil(unassignedDrivers.length / 2) * (rowH + rowGap) + 14
-        : 0;
+    if (layout === "split" && hasTiers) {
+      const maxColRows = Math.max(...tierGroups.map((g) => g.list.length), 1);
+      const unassignedBlockH = unassignedDrivers.length ? 40 : 0;
       bodyH = 52 + maxColRows * (rowH + rowGap) + unassignedBlockH + 20;
     } else {
       bodyH = 34 + Math.max(drivers.length, 1) * (rowH + rowGap) + 18;
@@ -1012,12 +1054,12 @@
 
     const barGrad = ctx.createLinearGradient(0, 0, W, 0);
     barGrad.addColorStop(0, "#ef4444");
-    barGrad.addColorStop(0.5, "#f59e0b");
+    barGrad.addColorStop(0.5, "#3b82f6");
     barGrad.addColorStop(1, "#10b981");
     ctx.fillStyle = barGrad;
     ctx.fillRect(0, 0, W, 5);
 
-    const clsTheme = classTheme(seriesClass);
+    const clsTheme = classTheme(seriesClass, tiers);
     roundRectPath(ctx, padX, 34, 52, 34, 6);
     ctx.fillStyle = clsTheme.accent;
     ctx.fill();
@@ -1030,7 +1072,7 @@
     ctx.textAlign = "left";
     ctx.font = "800 28px 'Segoe UI', system-ui, sans-serif";
     ctx.fillStyle = "#f8fafc";
-    ctx.fillText(truncateText(ctx, title, 700), padX + 66, 44);
+    ctx.fillText(truncateText(ctx, title, W - padX * 2 - 80), padX + 66, 44);
 
     const scopeW = drawPill(
       ctx,
@@ -1055,7 +1097,7 @@
       : `On-Track Weights (iRating Excluded): Quali ${ew.qualifying_pct.toFixed(0)}% · Finish ${ew.finishing_pct.toFixed(0)}% · Racecraft ${ew.racecraft_pct.toFixed(0)}%`;
     ctx.font = "500 12px 'Segoe UI', system-ui, sans-serif";
     ctx.fillStyle = "#647692";
-    ctx.fillText(`${opts.seasonName || "EOR League"}  ·  ${weightLine}`, padX + 66, 110);
+    ctx.fillText(`${opts.seasonName || "League"}  ·  ${weightLine}`, padX + 66, 110);
 
     ctx.strokeStyle = "#1f2c44";
     ctx.lineWidth = 1;
@@ -1069,10 +1111,10 @@
       ctx.font = "600 16px 'Segoe UI', system-ui, sans-serif";
       ctx.fillStyle = "#647692";
       ctx.fillText("No drivers available for this selection.", W / 2, headerH + 60);
-    } else if (layout === "split" && isGt3) {
-      renderDarkSplitBody(ctx, { proDrivers, gtdDrivers, unassignedDrivers, isPre, showSub, W, padX, startY: headerH + 4, rowH, rowGap });
+    } else if (layout === "split" && hasTiers) {
+      renderDarkSplitBody(ctx, { tierGroups, tiers, unassignedDrivers, isPre, showSub, W, padX, startY: headerH + 4, rowH, rowGap });
     } else {
-      renderDarkLadderBody(ctx, { drivers, isPre, isGt3, seriesClass, showSub, W, padX, startY: headerH + 2, rowH, rowGap });
+      renderDarkLadderBody(ctx, { drivers, tiers, isPre, isGt3: hasTiers, seriesClass, showSub, W, padX, startY: headerH + 2, rowH, rowGap });
     }
 
     const fy = H - footerH;
@@ -1085,7 +1127,7 @@
     ctx.textBaseline = "middle";
     ctx.font = "600 11.5px 'Segoe UI', system-ui, sans-serif";
     ctx.fillStyle = "#647692";
-    ctx.fillText("Elbows Out Racing · IMSA Invitational Benchmark Tool", padX, fy + 29);
+    ctx.fillText(`GridBalance · ${seriesName}`, padX, fy + 29);
     ctx.textAlign = "right";
     ctx.fillText(`Pure On-Track Power Ranking · ${new Date().toISOString().slice(0, 10)}`, W - padX, fy + 29);
   }
@@ -1112,7 +1154,7 @@
   }
 
   function renderDarkLadderBody(ctx, p) {
-    const { drivers, isPre, isGt3, seriesClass, showSub, W, padX, startY, rowH, rowGap } = p;
+    const { drivers, tiers, isPre, isGt3, seriesClass, showSub, W, padX, startY, rowH, rowGap } = p;
     const contentW = W - padX * 2;
     ctx.textBaseline = "middle";
     ctx.font = "700 10.5px 'Segoe UI', system-ui, sans-serif";
@@ -1129,7 +1171,7 @@
     let y = startY + 28;
     for (let i = 0; i < drivers.length; i++) {
       const d = drivers[i];
-      const theme = classTheme(isGt3 ? d.current_class : seriesClass);
+      const theme = classTheme(isGt3 ? d.current_class : seriesClass, tiers);
       roundRectPath(ctx, padX, y, contentW, rowH, 8);
       ctx.fillStyle = i % 2 === 0 ? "#121b2c" : "#0f1726";
       ctx.fill();
@@ -1225,13 +1267,16 @@
   }
 
   function renderDarkSplitBody(ctx, p) {
-    const { proDrivers, gtdDrivers, unassignedDrivers, isPre, showSub, W, padX, startY, rowH, rowGap } = p;
-    const colGap = 20;
-    const colW = (W - padX * 2 - colGap) / 2;
-    const cols = [
-      { title: "GTD PRO", list: proDrivers, x: padX, theme: classTheme("GTD Pro") },
-      { title: "GTD", list: gtdDrivers, x: padX + colW + colGap, theme: classTheme("GTD") },
-    ];
+    const { tierGroups, tiers, unassignedDrivers, isPre, showSub, W, padX, startY, rowH, rowGap } = p;
+    const colCount = Math.max(tierGroups.length, 1);
+    const colGap = colCount === 3 ? 16 : 20;
+    const colW = (W - padX * 2 - colGap * (colCount - 1)) / colCount;
+    const cols = tierGroups.map((tg, i) => ({
+      title: tg.name.toUpperCase(),
+      list: tg.list,
+      x: padX + i * (colW + colGap),
+      theme: classTheme(tg.name, tiers),
+    }));
     for (const col of cols) {
       roundRectPath(ctx, col.x, startY, colW, 38, 8);
       ctx.fillStyle = col.theme.bg;
@@ -1268,7 +1313,7 @@
         }
         ctx.font = "700 14.5px 'Segoe UI', system-ui, sans-serif";
         ctx.fillStyle = "#f8fafc";
-        const drawn = truncateText(ctx, d.driver_name, Math.max(80, colW - 180 - tagW));
+        const drawn = truncateText(ctx, d.driver_name, Math.max(80, colW - 175 - tagW));
         ctx.fillText(drawn, col.x + 56, y + 20);
         if (lowTag) {
           const nw = ctx.measureText(drawn).width;
@@ -1280,7 +1325,7 @@
         const sub = showSub ? (isPre ? `Pace ${(d.pace_score ?? 50).toFixed(1)}` : `Q ${d.quali_score !== null ? d.quali_score.toFixed(1) : "--"} · F ${d.finishing_score.toFixed(1)} · RC ${d.racecraft_score.toFixed(1)}${missStr}`) : (d.car_name || "GT3");
         ctx.font = "500 11px 'Segoe UI', system-ui, sans-serif";
         ctx.fillStyle = "#7b8ea8";
-        ctx.fillText(truncateText(ctx, sub, colW - 180), col.x + 56, y + 38);
+        ctx.fillText(truncateText(ctx, sub, colW - 175), col.x + 56, y + 38);
         ctx.textAlign = "right";
         ctx.font = "800 17px Consolas, monospace";
         ctx.fillStyle = "#f8fafc";
@@ -1292,7 +1337,7 @@
       });
     }
     if (unassignedDrivers.length) {
-      const maxColRows = Math.max(proDrivers.length, gtdDrivers.length, 1);
+      const maxColRows = Math.max(...tierGroups.map((g) => g.list.length), 1);
       const uy = startY + 52 + maxColRows * (rowH + rowGap) + 6;
       ctx.textAlign = "left";
       ctx.font = "800 12px Consolas, monospace";

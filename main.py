@@ -1,4 +1,4 @@
-"""EOR GTD Distribution — Native Desktop Application Entry Point."""
+"""GridBalance — Native Desktop Application Entry Point."""
 
 from __future__ import annotations
 
@@ -22,12 +22,12 @@ def launch_desktop(db_path: Path, debug: bool = False) -> None:
     api = DesktopAPI(db)
 
     window = webview.create_window(
-        title="EOR IMSA Distribution — Elbows Out Racing",
+        title="GridBalance",
         url=ui_index.as_uri(),
         js_api=api,
-        width=1460,
+        width=1480,
         height=920,
-        min_size=(1120, 720),
+        min_size=(1160, 720),
         background_color="#0b0f17",
         text_select=True,
     )
@@ -37,7 +37,7 @@ def launch_desktop(db_path: Path, debug: bool = False) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="EOR GTD Distribution — iRacing League Driver Placement App"
+        description="GridBalance — Multi-Series iRacing League Driver Placement App"
     )
     parser.add_argument(
         "--db",

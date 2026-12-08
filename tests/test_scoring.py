@@ -282,3 +282,128 @@ def test_score_floor_is_fifty_everywhere():
     assert rough["irating_score"] >= 50.0
     assert rough["base_score"] >= 50.0
     assert rough["final_score"] == 50.0
+
+
+def test_gtwc_three_tier_goalpost_modes():
+    # Three clearly separated clusters: Pro (~92-95), Pro-Am (~76-80), Am (~56-60)
+    scores = [95.0, 93.0, 92.0, 80.0, 78.0, 76.0, 60.0, 58.0, 56.0]
+    tiers = ("Pro", "Pro-Am", "Am")
+
+    # 1. Percentile: Top 33% Pro, Next 33% Pro-Am, Bottom 34% Am
+    gp_pct = compute_goalpost(
+        scores,
+        ScoringConfig(
+            goalpost_mode="percentile",
+            pro_percentile_pct=33.3,
+            pro_am_percentile_pct=33.3,
+        ),
+        tiers=tiers,
+    )
+    assert gp_pct["tier_count"] == 3
+    assert gp_pct["cutoff_lower"] is not None
+    assert gp_pct["cutoff"] > gp_pct["cutoff_lower"]
+    # Upper cutoff sits between 92 and 80 (86.0); lower cutoff between 76 and 60 (68.0)
+    assert gp_pct["cutoff"] == 86.0
+    assert gp_pct["cutoff_lower"] == 68.0
+
+    # 2. Natural Gap (exact 1D 3-cluster Jenks / 3-means)
+    gp_gap = compute_goalpost(
+        scores,
+        ScoringConfig(goalpost_mode="natural_gap"),
+        tiers=tiers,
+    )
+    assert gp_gap["cutoff"] == 86.0
+    assert gp_gap["cutoff_lower"] == 68.0
+    assert gp_gap["gap_size"] == 12.0
+    assert gp_gap["gap_size_lower"] == 16.0
+
+    # 3. Mean +/- Sigma
+    gp_std = compute_goalpost(
+        scores,
+        ScoringConfig(goalpost_mode="stddev", stddev_offset=0.5, stddev_offset_lower=-0.5),
+        tiers=tiers,
+    )
+    assert gp_std["cutoff"] > gp_std["mean"] > gp_std["cutoff_lower"]
+
+    # 4. Manual (with inverted inputs clamped so cutoff >= cutoff_lower)
+    gp_man = compute_goalpost(
+        scores,
+        ScoringConfig(goalpost_mode="manual", manual_cutoff=84.5, manual_cutoff_lower=69.5),
+        tiers=tiers,
+    )
+    assert gp_man["cutoff"] == 84.5
+    assert gp_man["cutoff_lower"] == 69.5
+
+
+def test_gtwc_three_tier_season_evaluation_and_movement():
+    sessions = _load_demo_sessions()
+    tiers = ("Pro", "Pro-Am", "Am")
+    cfg = ScoringConfig(
+        goalpost_mode="percentile",
+        pro_percentile_pct=30.0,
+        pro_am_percentile_pct=35.0,
+        bubble_margin=2.5,
+    )
+    profiles = {
+        "id:401020": DriverProfile(
+            driver_key="id:401020",
+            driver_name="Brett Harrison",
+            cust_id="401020",
+            locked_class="Pro-Am",
+            steward_notes="Steward mid-tier lock",
+        )
+    }
+
+    ev = evaluate_season(sessions, profiles, cfg, season_name="GTWC S1", tiers=tiers)
+    assert ev["goalpost"]["tiers"] == ["Pro", "Pro-Am", "Am"]
+    assert ev["goalpost"]["cutoff_lower"] is not None
+    assert ev["goalpost"]["cutoff"] > ev["goalpost"]["cutoff_lower"]
+
+    tc = ev["summary"]["tier_counts"]
+    assert set(tc.keys()) == {"Pro", "Pro-Am", "Am"}
+    assert sum(tc.values()) == 20
+    assert tc["Pro"] > 0 and tc["Pro-Am"] > 0 and tc["Am"] > 0
+    assert ev["summary"]["mid_count"] == tc["Pro-Am"]
+
+    brett = next(d for d in ev["drivers"] if d["driver_key"] == "id:401020")
+    assert brett["calculated_class"] == "Am"
+    assert brett["assigned_class"] == "Pro-Am"
+    assert brett["is_locked"] is True
+
+    # Verify 3-tier season-over-season promotions and relegations
+    s1_profiles = {
+        "id:401001": DriverProfile(driver_key="id:401001", driver_name="Marcus Vance", current_league_class="Pro"),
+        "id:401011": DriverProfile(driver_key="id:401011", driver_name="Owen Parker", current_league_class="Am"),
+        "id:401006": DriverProfile(driver_key="id:401006", driver_name="Sophia Morales", current_league_class="Pro-Am"),
+    }
+    s2_profiles = {
+        "id:401001": DriverProfile(driver_key="id:401001", driver_name="Marcus Vance", current_league_class="Pro-Am"),  # Relegated 1 tier
+        "id:401011": DriverProfile(driver_key="id:401011", driver_name="Owen Parker", current_league_class="Pro-Am"),   # Promoted 1 tier
+        "id:401006": DriverProfile(driver_key="id:401006", driver_name="Sophia Morales", current_league_class="Pro"),   # Promoted 1 tier
+    }
+    s1_ev = evaluate_season(sessions[:2], s1_profiles, cfg, season_name="GTWC S1", tiers=tiers)
+    s2_ev = evaluate_season(
+        sessions[2:],
+        s2_profiles,
+        cfg,
+        season_name="GTWC S2",
+        prev_season_eval=s1_ev,
+        prev_season_name="GTWC S1",
+        tiers=tiers,
+    )
+    by_k = {d["driver_key"]: d for d in s2_ev["drivers"]}
+    assert by_k["id:401001"]["movement"] == "relegated"
+    assert by_k["id:401011"]["movement"] == "promoted"
+    assert by_k["id:401006"]["movement"] == "promoted"
+
+
+def test_wec_two_tier_lmgt3_evaluation():
+    sessions = _load_demo_sessions()
+    tiers = ("LMGT3 Pro", "LMGT3 Am")
+    ev = evaluate_season(sessions, {}, ScoringConfig(), season_name="WEC S1", tiers=tiers)
+    assert ev["goalpost"]["tiers"] == ["LMGT3 Pro", "LMGT3 Am"]
+    assert ev["goalpost"]["cutoff_lower"] is None
+    assert set(ev["summary"]["tier_counts"].keys()) == {"LMGT3 Pro", "LMGT3 Am"}
+    assert sum(ev["summary"]["tier_counts"].values()) == 20
+    assert {d["assigned_class"] for d in ev["drivers"]} == {"LMGT3 Pro", "LMGT3 Am"}
+

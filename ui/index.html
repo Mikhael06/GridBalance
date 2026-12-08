@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EOR IMSA Distribution — Elbows Out Racing</title>
+  <title>GridBalance</title>
   <link rel="icon" type="image/png" href="assets/eor_icon.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body class="series-imsa">
   <div id="dropOverlay" class="drop-overlay hidden">
     <div class="drop-overlay-card">
       <div class="drop-icon">⬇</div>
@@ -20,11 +20,17 @@
   <header class="topbar">
     <div class="topbar-left">
       <div class="brand">
-        <img src="assets/eor_icon.png" alt="Elbows Out Racing" class="brand-logo" />
+        <div class="brand-emblem" id="brandEmblem">IMSA</div>
         <div class="brand-text">
-          <h1>EOR IMSA Distribution</h1>
-          <span class="brand-sub" id="brandSubtitle">Elbows Out Racing · Benchmark &amp; Power Rankings</span>
+          <h1 id="brandTitle">GridBalance — IMSA</h1>
+          <span class="brand-sub" id="brandSubtitle">Benchmark &amp; Power Rankings</span>
         </div>
+      </div>
+
+      <div class="series-switch" id="seriesSwitch" role="tablist" aria-label="Racing Series">
+        <button class="series-btn series-imsa active" data-series="imsa" title="IMSA: GTP, LMP2, GTD Pro / GTD">IMSA</button>
+        <button class="series-btn series-wec" data-series="wec" title="WEC: GTP, LMGT3 Pro / Am">WEC</button>
+        <button class="series-btn series-gtwc" data-series="gtwc" title="GT World Challenge: Pro, Pro-Am, Am">GTWC</button>
       </div>
 
       <div class="season-bar">
@@ -36,7 +42,7 @@
       </div>
 
       <div class="mode-switch" id="workspaceModeSwitch" role="tablist">
-        <button class="mode-btn mode-gt3 active" data-view="GT3">GT3 <span class="tab-pill" id="pillClassGT3">0</span></button>
+        <button class="mode-btn mode-gt3 active" data-view="GT3">GTD / GTD Pro <span class="tab-pill" id="pillClassGT3">0</span></button>
         <button class="mode-btn mode-lmp2" data-view="LMP2">LMP2 <span class="tab-pill" id="pillClassLMP2">0</span></button>
         <button class="mode-btn mode-gtp" data-view="GTP">GTP <span class="tab-pill" id="pillClassGTP">0</span></button>
         <button class="mode-btn" data-view="preseason">Pre-Season <span class="tab-pill" id="preseasonTabPill">0</span></button>
@@ -209,11 +215,14 @@
         </details>
       </section>
 
-      <!-- Benchmark Score Settings (GT3 Only) -->
+      <!-- Benchmark Score Settings (Tiered Classes Only) -->
       <section class="panel" id="benchmarkPanel">
         <div class="panel-header">
-          <h2>Benchmark Score</h2>
-          <span class="badge badge-amber" id="badgeCutoffLive">80.0 pts</span>
+          <h2 id="benchmarkPanelTitle">Benchmark Score</h2>
+          <div class="benchmark-badges">
+            <span class="badge badge-amber" id="badgeCutoffLive">80.0 pts</span>
+            <span class="badge badge-blue hidden" id="badgeCutoffLowerLive">70.0 pts</span>
+          </div>
         </div>
 
         <div class="segmented" id="goalpostModeButtons">
@@ -225,30 +234,54 @@
 
         <div id="gpCtrlPercentile" class="slider-group">
           <div class="slider-label">
-            <span>Top % → GTD Pro</span>
+            <span id="lblProPct">Top % → GTD Pro</span>
             <span class="slider-val"><strong id="valProPct">40%</strong></span>
           </div>
           <input type="range" id="pro_percentile_pct" min="10" max="85" step="1" value="40" class="range-amber" />
         </div>
 
+        <div id="gpCtrlPercentileLower" class="slider-group hidden">
+          <div class="slider-label">
+            <span id="lblProAmPct">Next % → Pro-Am</span>
+            <span class="slider-val"><strong id="valProAmPct">35%</strong> <small id="lblRemainingPct">(Am: 32%)</small></span>
+          </div>
+          <input type="range" id="pro_am_percentile_pct" min="10" max="75" step="1" value="35" class="range-blue" />
+        </div>
+
         <div id="gpCtrlStddev" class="slider-group hidden">
           <div class="slider-label">
-            <span>Std Dev Offset (k·σ)</span>
+            <span id="lblStdUpper">Std Dev Offset (k·σ)</span>
             <span class="slider-val"><strong id="valStdOffset">+0.15σ</strong></span>
           </div>
           <input type="range" id="stddev_offset" min="-1.5" max="1.5" step="0.05" value="0.15" class="range-amber" />
         </div>
 
+        <div id="gpCtrlStddevLower" class="slider-group hidden">
+          <div class="slider-label">
+            <span id="lblStdLower">Lower Cutoff (k₂·σ)</span>
+            <span class="slider-val"><strong id="valStdOffsetLower">-0.50σ</strong></span>
+          </div>
+          <input type="range" id="stddev_offset_lower" min="-1.5" max="1.5" step="0.05" value="-0.50" class="range-blue" />
+        </div>
+
         <div id="gpCtrlManual" class="slider-group hidden">
           <div class="slider-label">
-            <span>Manual Cutoff Score</span>
+            <span id="lblManualUpper">Manual Cutoff Score</span>
             <span class="slider-val"><strong id="valManualCutoff">80.0</strong></span>
           </div>
           <input type="range" id="manual_cutoff" min="50" max="98" step="0.5" value="80" class="range-amber" />
         </div>
 
+        <div id="gpCtrlManualLower" class="slider-group hidden">
+          <div class="slider-label">
+            <span id="lblManualLower">Lower Cutoff Score</span>
+            <span class="slider-val"><strong id="valManualCutoffLower">70.0</strong></span>
+          </div>
+          <input type="range" id="manual_cutoff_lower" min="50" max="98" step="0.5" value="70" class="range-blue" />
+        </div>
+
         <div id="gpCtrlGap" class="info-note hidden">
-          Finds the optimal 1D 2-cluster performance cliff separating GTD Pro and GTD automatically.
+          Finds the optimal 1D cluster performance cliff(s) separating class tiers automatically.
         </div>
 
         <div class="slider-group compact">
@@ -339,6 +372,11 @@
           <div class="kpi-label" id="kpiLabel2">GTD Pro</div>
           <div class="kpi-value" id="kpiProCount">0</div>
           <div class="kpi-sub" id="kpiProPct">0% of field</div>
+        </div>
+        <div class="kpi-card kpi-mid hidden" id="kpiCardMid">
+          <div class="kpi-label" id="kpiLabelMid">Pro-Am</div>
+          <div class="kpi-value" id="kpiMidCount">0</div>
+          <div class="kpi-sub" id="kpiMidPct">0% of field</div>
         </div>
         <div class="kpi-card kpi-gtd" id="kpiCard3">
           <div class="kpi-label" id="kpiLabel3">GTD</div>
@@ -602,10 +640,13 @@
       </section>
 
       <!-- Pre-Season Benchmark Score -->
-      <section class="panel">
+      <section class="panel" id="psBenchmarkPanel">
         <div class="panel-header">
           <h2>Pre-Season Benchmark</h2>
-          <span class="badge badge-amber" id="psBadgeCutoffLive">80.0 pts</span>
+          <div class="benchmark-badges">
+            <span class="badge badge-amber" id="psBadgeCutoffLive">80.0 pts</span>
+            <span class="badge badge-blue hidden" id="psBadgeCutoffLowerLive">70.0 pts</span>
+          </div>
         </div>
 
         <div class="segmented" id="psGoalpostModeButtons">
@@ -617,30 +658,54 @@
 
         <div id="psGpCtrlPercentile" class="slider-group">
           <div class="slider-label">
-            <span>Top % → GTD Pro</span>
+            <span id="psLblProPct">Top % → GTD Pro</span>
             <span class="slider-val"><strong id="psValProPct">40%</strong></span>
           </div>
           <input type="range" id="ps_pro_percentile_pct" min="10" max="85" step="1" value="40" class="range-amber" />
         </div>
 
+        <div id="psGpCtrlPercentileLower" class="slider-group hidden">
+          <div class="slider-label">
+            <span id="psLblProAmPct">Next % → Pro-Am</span>
+            <span class="slider-val"><strong id="psValProAmPct">35%</strong> <small id="psLblRemainingPct">(Am: 32%)</small></span>
+          </div>
+          <input type="range" id="ps_pro_am_percentile_pct" min="10" max="75" step="1" value="35" class="range-blue" />
+        </div>
+
         <div id="psGpCtrlStddev" class="slider-group hidden">
           <div class="slider-label">
-            <span>Std Dev Offset (k·σ)</span>
+            <span id="psLblStdUpper">Std Dev Offset (k·σ)</span>
             <span class="slider-val"><strong id="psValStdOffset">+0.15σ</strong></span>
           </div>
           <input type="range" id="ps_stddev_offset" min="-1.5" max="1.5" step="0.05" value="0.15" class="range-amber" />
         </div>
 
+        <div id="psGpCtrlStddevLower" class="slider-group hidden">
+          <div class="slider-label">
+            <span id="psLblStdLower">Lower Cutoff (k₂·σ)</span>
+            <span class="slider-val"><strong id="psValStdOffsetLower">-0.50σ</strong></span>
+          </div>
+          <input type="range" id="ps_stddev_offset_lower" min="-1.5" max="1.5" step="0.05" value="-0.50" class="range-blue" />
+        </div>
+
         <div id="psGpCtrlManual" class="slider-group hidden">
           <div class="slider-label">
-            <span>Manual Cutoff Score</span>
+            <span id="psLblManualUpper">Manual Cutoff Score</span>
             <span class="slider-val"><strong id="psValManualCutoff">80.0</strong></span>
           </div>
           <input type="range" id="ps_manual_cutoff" min="50" max="98" step="0.5" value="80" class="range-amber" />
         </div>
 
+        <div id="psGpCtrlManualLower" class="slider-group hidden">
+          <div class="slider-label">
+            <span id="psLblManualLower">Lower Cutoff Score</span>
+            <span class="slider-val"><strong id="psValManualCutoffLower">70.0</strong></span>
+          </div>
+          <input type="range" id="ps_manual_cutoff_lower" min="50" max="98" step="0.5" value="70" class="range-blue" />
+        </div>
+
         <div id="psGpCtrlGap" class="info-note hidden">
-          Automatically finds the largest performance cliff separating projected GTD Pro and GTD drivers.
+          Automatically finds the largest performance break(s) separating projected tiers.
         </div>
 
         <div class="slider-group compact">
@@ -712,19 +777,24 @@
         </div>
       </section>
 
-      <section class="kpi-strip">
+      <section class="kpi-strip" id="psKpiStrip">
         <div class="kpi-card kpi-amber">
-          <div class="kpi-label">Benchmark Score</div>
+          <div class="kpi-label" id="psKpiLabel1">Benchmark Score</div>
           <div class="kpi-value" id="psKpiCutoff">--</div>
           <div class="kpi-sub" id="psKpiCutoffSub">Mean -- · σ --</div>
         </div>
         <div class="kpi-card kpi-pro">
-          <div class="kpi-label">Projected GTD Pro</div>
+          <div class="kpi-label" id="psKpiLabelPro">Projected GTD Pro</div>
           <div class="kpi-value" id="psKpiProCount">0</div>
           <div class="kpi-sub" id="psKpiProPct">0% of field</div>
         </div>
+        <div class="kpi-card kpi-mid hidden" id="psKpiCardMid">
+          <div class="kpi-label" id="psKpiLabelMid">Projected Pro-Am</div>
+          <div class="kpi-value" id="psKpiMidCount">0</div>
+          <div class="kpi-sub" id="psKpiMidPct">0% of field</div>
+        </div>
         <div class="kpi-card kpi-gtd">
-          <div class="kpi-label">Projected GTD</div>
+          <div class="kpi-label" id="psKpiLabelGtd">Projected GTD</div>
           <div class="kpi-value" id="psKpiGtdCount">0</div>
           <div class="kpi-sub" id="psKpiGtdPct">0% of field</div>
         </div>
@@ -745,9 +815,9 @@
           <div class="panel-header">
             <div>
               <h2>Pre-Season Distribution &amp; Benchmark Score (Pace + iRating)</h2>
-              <span class="panel-hint">Drag the amber benchmark handle to test initial class splits before Round 1</span>
+              <span class="panel-hint">Drag the benchmark handle(s) to test initial tier splits before Round 1</span>
             </div>
-            <div class="chart-legend">
+            <div class="chart-legend" id="psDistChartLegend">
               <span><i class="dot dot-gtd"></i> Projected GTD</span>
               <span><i class="dot dot-pro"></i> Projected Pro</span>
               <span><i class="dot dot-amber"></i> Bubble Zone</span>
@@ -1112,14 +1182,14 @@
           <label class="field-label">
             <span>Graphic Style</span>
             <select id="prThemeSelect" class="select-input">
-              <option value="eor_imsa">Elbows Out IMSA (Official)</option>
+              <option value="broadcast">Series Broadcast Poster</option>
               <option value="dark">Dark Telemetry</option>
             </select>
           </label>
           <label class="field-label" id="prLayoutWrap">
             <span>Graphic Layout</span>
             <select id="prLayoutSelect" class="select-input">
-              <option value="split">Split by Current Class (GTD Pro / GTD)</option>
+              <option value="split">Split by Current Tier</option>
               <option value="ladder">Ranked Ladder (Overall)</option>
             </select>
           </label>
