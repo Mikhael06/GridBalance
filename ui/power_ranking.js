@@ -404,79 +404,199 @@
     return { drivers: ranked, effectiveWeights };
   }
 
-  function classTheme(cls, tiers) {
+  function classTheme(cls, tiers, seriesId = "imsa") {
+    const sid = String(seriesId || "imsa").toLowerCase();
     const c = String(cls || "").trim();
+    const cUpper = c.toUpperCase();
     const list = Array.isArray(tiers) ? tiers : [];
-    const idx = list.indexOf(c);
-    if (c === "GTD Pro" || c === "LMGT3 Pro" || c === "Pro" || (list.length >= 2 && idx === 0)) {
+    const idx = list.findIndex((t) => String(t).toUpperCase() === cUpper);
+
+    // Unassigned / Unclassified -> Red in GTWC, neutral gray elsewhere
+    if (!c || cUpper === "UNASSIGNED" || cUpper === "UNCLASSIFIED") {
+      if (sid === "gtwc") {
+        return {
+          label: "UNASSIGNED",
+          accent: "#ef4444",
+          pillBg: "#b91c1c",
+          badgeFg: "#ffffff",
+          bg: "rgba(239, 68, 68, 0.20)",
+          border: "rgba(239, 68, 68, 0.58)",
+          fg: "#fca5a5",
+        };
+      }
       return {
-        label: c.toUpperCase(),
+        label: "UNASSIGNED",
+        accent: "#71717a",
+        pillBg: "#3f3f46",
+        badgeFg: "#ffffff",
+        bg: "rgba(161, 161, 170, 0.14)",
+        border: "rgba(161, 161, 170, 0.35)",
+        fg: "#d4d4d8",
+      };
+    }
+
+    // Prototype / non-tiered classes
+    if (cUpper === "LMP2") {
+      return {
+        label: "LMP2",
+        accent: "#3b82f6",
+        pillBg: "#1d4ed8",
+        badgeFg: "#ffffff",
+        bg: "rgba(37, 99, 235, 0.20)",
+        border: "rgba(59, 130, 246, 0.58)",
+        fg: "#93c5fd",
+      };
+    }
+    if (cUpper === "GTP") {
+      if (sid === "wec") {
+        return {
+          label: "GTP",
+          accent: "#ef4444",
+          pillBg: "#dc2626",
+          badgeFg: "#ffffff",
+          bg: "rgba(239, 68, 68, 0.20)",
+          border: "rgba(239, 68, 68, 0.58)",
+          fg: "#fca5a5",
+        };
+      }
+      // IMSA GTP: White theme
+      return {
+        label: "GTP",
+        accent: "#f8fafc",
+        pillBg: "#18181b",
+        badgeFg: "#09090b",
+        bg: "rgba(248, 250, 252, 0.16)",
+        border: "rgba(248, 250, 252, 0.58)",
+        fg: "#ffffff",
+      };
+    }
+
+    // GTWC: Pro (Gold), Pro-Am (Silver), Am (Bronze)
+    if (sid === "gtwc") {
+      if (cUpper === "PRO" || (list.length >= 2 && idx === 0)) {
+        return {
+          label: cUpper,
+          accent: "#eab308",
+          pillBg: "#b45309",
+          badgeFg: "#18181b",
+          bg: "rgba(234, 179, 8, 0.20)",
+          border: "rgba(234, 179, 8, 0.58)",
+          fg: "#fde047",
+        };
+      }
+      if (cUpper === "PRO-AM" || (list.length === 3 && idx === 1)) {
+        return {
+          label: cUpper,
+          accent: "#cbd5e1",
+          pillBg: "#52525b",
+          badgeFg: "#09090b",
+          bg: "rgba(203, 213, 225, 0.18)",
+          border: "rgba(203, 213, 225, 0.52)",
+          fg: "#f1f5f9",
+        };
+      }
+      if (cUpper === "AM" || (list.length >= 2 && idx === list.length - 1)) {
+        return {
+          label: cUpper,
+          accent: "#cd7f32",
+          pillBg: "#8c4a19",
+          badgeFg: "#18181b",
+          bg: "rgba(205, 127, 50, 0.22)",
+          border: "rgba(205, 127, 50, 0.58)",
+          fg: "#f0b37e",
+        };
+      }
+      return {
+        label: cUpper || "GT3",
+        accent: "#eab308",
+        pillBg: "#b45309",
+        badgeFg: "#18181b",
+        bg: "rgba(234, 179, 8, 0.20)",
+        border: "rgba(234, 179, 8, 0.58)",
+        fg: "#fde047",
+      };
+    }
+
+    // WEC: LMGT3 Pro (Orange), LMGT3 Am (Green)
+    if (sid === "wec") {
+      if (cUpper === "LMGT3 PRO" || (list.length >= 2 && idx === 0)) {
+        return {
+          label: cUpper,
+          accent: "#f97316",
+          pillBg: "#ea580c",
+          badgeFg: "#ffffff",
+          bg: "rgba(249, 115, 22, 0.20)",
+          border: "rgba(249, 115, 22, 0.58)",
+          fg: "#fdba74",
+        };
+      }
+      return {
+        label: cUpper || "LMGT3 AM",
+        accent: "#10b981",
+        pillBg: "#059669",
+        badgeFg: "#ffffff",
+        bg: "rgba(16, 185, 129, 0.18)",
+        border: "rgba(16, 185, 129, 0.52)",
+        fg: "#6ee7b7",
+      };
+    }
+
+    // IMSA / default: GTD Pro (Red), GTD (Green)
+    if (cUpper === "GTD PRO" || cUpper === "PRO" || (list.length >= 2 && idx === 0)) {
+      return {
+        label: cUpper,
         accent: "#ef4444",
         pillBg: "#d91a21",
+        badgeFg: "#ffffff",
         bg: "rgba(239, 68, 68, 0.18)",
         border: "rgba(239, 68, 68, 0.55)",
         fg: "#fca5a5",
       };
     }
-    if (c === "Pro-Am" || (list.length === 3 && idx === 1)) {
+    if (cUpper === "PRO-AM" || (list.length === 3 && idx === 1)) {
       return {
-        label: c.toUpperCase(),
+        label: cUpper,
         accent: "#3b82f6",
         pillBg: "#1d4ed8",
+        badgeFg: "#ffffff",
         bg: "rgba(59, 130, 246, 0.18)",
         border: "rgba(59, 130, 246, 0.55)",
         fg: "#93c5fd",
       };
     }
-    if (c === "GTD" || c === "LMGT3 Am" || c === "Am" || (list.length >= 2 && idx === list.length - 1)) {
-      return {
-        label: c.toUpperCase(),
-        accent: "#10b981",
-        pillBg: "#058a5e",
-        bg: "rgba(16, 185, 129, 0.16)",
-        border: "rgba(16, 185, 129, 0.5)",
-        fg: "#6ee7b7",
-      };
-    }
-    if (c === "LMP2") {
-      return {
-        label: "LMP2",
-        accent: "#2563eb",
-        pillBg: "#0f5bd1",
-        bg: "rgba(37, 99, 235, 0.18)",
-        border: "rgba(59, 130, 246, 0.55)",
-        fg: "#93c5fd",
-      };
-    }
-    if (c === "GTP") {
-      return {
-        label: "GTP",
-        accent: "#f97316",
-        pillBg: "#d9480f",
-        bg: "rgba(249, 115, 22, 0.18)",
-        border: "rgba(249, 115, 22, 0.55)",
-        fg: "#fdba74",
-      };
-    }
     return {
-      label: "UNASSIGNED",
-      accent: "#64748b",
-      pillBg: "#475569",
-      bg: "rgba(148, 163, 184, 0.14)",
-      border: "rgba(148, 163, 184, 0.35)",
-      fg: "#cbd5e1",
+      label: cUpper || "GTD",
+      accent: "#10b981",
+      pillBg: "#058a5e",
+      badgeFg: "#ffffff",
+      bg: "rgba(16, 185, 129, 0.16)",
+      border: "rgba(16, 185, 129, 0.5)",
+      fg: "#6ee7b7",
     };
   }
 
-  function seriesGradientStops(seriesId) {
+  function seriesGradientStops(seriesId, seriesClass) {
     const sid = String(seriesId || "imsa").toLowerCase();
+    const cls = String(seriesClass || "GT3").toUpperCase();
+    if (sid === "imsa") {
+      if (cls === "GTP") {
+        return ["#ffffff", "#f4f4f5", "#e4e4e7", "#d4d4d8"];
+      }
+      if (cls === "LMP2") {
+        return ["#1e3a8a", "#1d4ed8", "#2563eb", "#172554"];
+      }
+      return ["#dc2626", "#991b1b", "#047857", "#065f46"];
+    }
     if (sid === "wec") {
-      return ["#0ea5e9", "#2563eb", "#1d4ed8", "#1e1b4b"];
+      if (cls === "GTP") {
+        return ["#ef4444", "#dc2626", "#b91c1c", "#7f1d1d"];
+      }
+      return ["#f97316", "#ea580c", "#15803d", "#065f46"];
     }
     if (sid === "gtwc") {
-      return ["#9333ea", "#c026d3", "#be123c", "#881337"];
+      return ["#ca8a04", "#92400e", "#52525b", "#18181b"];
     }
-    return ["#ff7400", "#fc4700", "#eb1704", "#dc0010"];
+    return ["#dc2626", "#991b1b", "#047857", "#065f46"];
   }
 
   function resolveTiers(ev, opts, seriesClass) {
@@ -508,7 +628,8 @@
     const ev = opts.evaluation;
     const isPre = opts.mode === "preseason";
     const seriesId = String(opts.seriesId || ev.series_id || "imsa").toLowerCase();
-    const seriesName = String(opts.seriesName || (seriesId === "wec" ? "WEC" : seriesId === "gtwc" ? "GT WORLD CHALLENGE" : "IMSA")).toUpperCase();
+    const defaultSeriesName = String(opts.seriesName || (seriesId === "wec" ? "WEC" : seriesId === "gtwc" ? "GT WORLD CHALLENGE" : "IMSA")).trim().toUpperCase();
+    const seriesName = String(opts.customHeader || "").trim().toUpperCase() || defaultSeriesName;
     const seriesClass = String(opts.seriesClass || ev.series_class || "GT3").toUpperCase();
     const tiers = resolveTiers(ev, opts, seriesClass);
     const hasTiers = tiers.length >= 2;
@@ -617,7 +738,8 @@
     ctx.scale(DPR, DPR);
 
     // ── 1. Series Gradient Background ────────────────────────────────────────
-    const stops = seriesGradientStops(seriesId);
+    const isWhiteTheme = seriesId === "imsa" && seriesClass === "GTP";
+    const stops = seriesGradientStops(seriesId, seriesClass);
     const bgGrad = ctx.createLinearGradient(0, 0, W, H * 0.72);
     bgGrad.addColorStop(0, stops[0]);
     bgGrad.addColorStop(0.42, stops[1]);
@@ -627,7 +749,7 @@
     ctx.fillRect(0, 0, W, H);
 
     const radGlow = ctx.createRadialGradient(160, 100, 20, 160, 100, 640);
-    radGlow.addColorStop(0, "rgba(255, 255, 255, 0.16)");
+    radGlow.addColorStop(0, isWhiteTheme ? "rgba(0, 0, 0, 0.04)" : "rgba(255, 255, 255, 0.16)");
     radGlow.addColorStop(1, "rgba(255, 255, 255, 0)");
     ctx.fillStyle = radGlow;
     ctx.fillRect(0, 0, W, H);
@@ -637,15 +759,21 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.font = "800 15px Consolas, monospace";
-    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.fillStyle = isWhiteTheme ? "rgba(24, 24, 27, 0.72)" : "rgba(255, 255, 255, 0.85)";
     ctx.fillText("GRIDBALANCE", W / 2, 46);
 
-    ctx.font = "italic 900 54px 'Segoe UI', 'Arial', sans-serif";
-    ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
-    ctx.shadowBlur = 12;
-    ctx.shadowOffsetY = 3;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(seriesName, W / 2, 104);
+    let headerFontSize = 54;
+    const maxHeaderW = W - outerPadX * 2;
+    ctx.font = `italic 900 ${headerFontSize}px 'Segoe UI', 'Arial', sans-serif`;
+    while (headerFontSize > 32 && ctx.measureText(seriesName).width > maxHeaderW) {
+      headerFontSize -= 2;
+      ctx.font = `italic 900 ${headerFontSize}px 'Segoe UI', 'Arial', sans-serif`;
+    }
+    ctx.shadowColor = isWhiteTheme ? "rgba(0, 0, 0, 0.08)" : "rgba(0, 0, 0, 0.35)";
+    ctx.shadowBlur = isWhiteTheme ? 4 : 12;
+    ctx.shadowOffsetY = isWhiteTheme ? 1 : 3;
+    ctx.fillStyle = isWhiteTheme ? "#09090b" : "#ffffff";
+    ctx.fillText(truncateText(ctx, seriesName, maxHeaderW), W / 2, 104);
 
     const customTitle = (opts.customTitle || "").trim();
     const scopeTitle = (opts.scopeTitle || "FULL SEASON").trim();
@@ -656,29 +784,34 @@
     ).toUpperCase();
 
     ctx.font = "italic 800 28px 'Segoe UI', 'Arial', sans-serif";
-    ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
+    ctx.fillStyle = isWhiteTheme ? "#27272a" : "rgba(255, 255, 255, 0.96)";
     ctx.fillText(truncateText(ctx, bannerText, W - outerPadX * 2), W / 2, 166);
     ctx.restore();
 
-    // ── 3. Solid Pitch-Black Rounded Container Card ──────────────────────────
+    // ── 3. Rounded Container Card (White for IMSA GTP, Carbon Black otherwise) ─
     const cardX = outerPadX;
     const cardY = headerH;
     const cardW = W - outerPadX * 2;
 
     ctx.save();
-    ctx.shadowColor = "rgba(0, 0, 0, 0.32)";
+    ctx.shadowColor = isWhiteTheme ? "rgba(0, 0, 0, 0.14)" : "rgba(0, 0, 0, 0.38)";
     ctx.shadowBlur = 24;
     ctx.shadowOffsetY = 8;
     roundRectPath(ctx, cardX, cardY, cardW, cardH, 28);
-    ctx.fillStyle = "#000000";
+    ctx.fillStyle = isWhiteTheme ? "#ffffff" : "#0b0b0d";
     ctx.fill();
+    if (isWhiteTheme) {
+      ctx.strokeStyle = "#d4d4d8";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
     ctx.restore();
 
     // ── 4. Render Class Sections & Full-Pill Driver Bars ─────────────────────
     function drawDriverRow(d, idx, colLeftX, colW, rowY, sec, compact) {
       const displayRank = idx + 1;
       const make = detectManufacturer(d.car_name, seriesClass, idx);
-      const clsTh = classTheme(hasTiers ? d.current_class : seriesClass, tiers);
+      const clsTh = classTheme(hasTiers ? d.current_class : seriesClass, tiers, seriesId);
       const pillColor = colorMode === "class" ? clsTh.pillBg : make.color;
       const ultraCompact = compact && colCount === 3;
 
@@ -855,18 +988,19 @@
         const colLeftX = cardX + cardPadX + colIdx * (colW + colGap);
         const headerLeftX = colLeftX + (showWeekMovement ? 24 : 0);
 
+        const secTh = classTheme(sec.title, tiers, seriesId);
         ctx.save();
         ctx.textBaseline = "middle";
         ctx.textAlign = "left";
         ctx.font = colCount === 3
           ? "italic 800 26px 'Segoe UI', 'Arial', sans-serif"
           : "italic 800 30px 'Segoe UI', 'Arial', sans-serif";
-        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = isWhiteTheme ? "#09090b" : secTh.fg;
         ctx.fillText(sec.title, headerLeftX + 2, startY + 18);
 
         ctx.textAlign = "right";
         ctx.font = "italic 800 13px 'Segoe UI', 'Arial', sans-serif";
-        ctx.fillStyle = "#f8fafc";
+        ctx.fillStyle = isWhiteTheme ? "#3f3f46" : "#f4f4f5";
         ctx.fillText("POWER SCORE", colLeftX + colW - 12, startY + 23);
         ctx.restore();
 
@@ -889,11 +1023,12 @@
 
       if (unassignedSec) {
         const uStartY = startY + secHeadH + maxRows * (rowH + rowGap) - rowGap + secGap;
+        const uTh = classTheme("UNASSIGNED", tiers, seriesId);
         ctx.save();
         ctx.textBaseline = "middle";
         ctx.textAlign = "left";
         ctx.font = "italic 800 22px 'Segoe UI', 'Arial', sans-serif";
-        ctx.fillStyle = "#cbd5e1";
+        ctx.fillStyle = uTh.fg;
         ctx.fillText(unassignedSec.title, cardX + cardPadX + (showWeekMovement ? 24 : 2), uStartY + 18);
         ctx.restore();
 
@@ -912,16 +1047,17 @@
 
       sections.forEach((sec) => {
         const headerLeftX = colLeftX + (showWeekMovement ? 26 : 0);
+        const secTh = classTheme(sec.title, tiers, seriesId);
         ctx.save();
         ctx.textBaseline = "middle";
         ctx.textAlign = "left";
         ctx.font = "italic 800 32px 'Segoe UI', 'Arial', sans-serif";
-        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = isWhiteTheme ? "#09090b" : (hasTiers ? "#ffffff" : secTh.fg);
         ctx.fillText(sec.title, headerLeftX + 2, curY + 18);
 
         ctx.textAlign = "right";
         ctx.font = "italic 800 15px 'Segoe UI', 'Arial', sans-serif";
-        ctx.fillStyle = "#f8fafc";
+        ctx.fillStyle = isWhiteTheme ? "#3f3f46" : "#f4f4f5";
         ctx.fillText("POWER SCORE", colLeftX + colW - 14, curY + 24);
         ctx.restore();
 
@@ -960,10 +1096,10 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.font = "italic 700 12.5px 'Segoe UI', sans-serif";
-    ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+    ctx.fillStyle = isWhiteTheme ? "rgba(24, 24, 27, 0.88)" : "rgba(255, 255, 255, 0.92)";
     ctx.fillText(truncateText(ctx, metaSub, W - outerPadX * 2), W / 2, fy + 22);
     ctx.font = "600 11.5px Consolas, monospace";
-    ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+    ctx.fillStyle = isWhiteTheme ? "rgba(63, 63, 70, 0.85)" : "rgba(255, 255, 255, 0.78)";
     ctx.fillText(weightLine, W / 2, fy + 42);
     ctx.restore();
   }
@@ -995,7 +1131,8 @@
     const ev = opts.evaluation;
     const isPre = opts.mode === "preseason";
     const seriesId = String(opts.seriesId || ev.series_id || "imsa").toLowerCase();
-    const seriesName = String(opts.seriesName || (seriesId === "wec" ? "WEC" : seriesId === "gtwc" ? "GT WORLD CHALLENGE" : "IMSA")).toUpperCase();
+    const defaultSeriesName = String(opts.seriesName || (seriesId === "wec" ? "WEC" : seriesId === "gtwc" ? "GT WORLD CHALLENGE" : "IMSA")).trim().toUpperCase();
+    const seriesName = String(opts.customHeader || "").trim().toUpperCase() || defaultSeriesName;
     const seriesClass = String(opts.seriesClass || ev.series_class || "GT3").toUpperCase();
     const tiers = resolveTiers(ev, opts, seriesClass);
     const hasTiers = tiers.length >= 2;
@@ -1046,25 +1183,40 @@
     ctx.scale(DPR, DPR);
 
     const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-    bgGrad.addColorStop(0, "#090e1a");
-    bgGrad.addColorStop(0.5, "#0b1120");
-    bgGrad.addColorStop(1, "#080c15");
+    bgGrad.addColorStop(0, "#09090b");
+    bgGrad.addColorStop(0.5, "#111114");
+    bgGrad.addColorStop(1, "#09090b");
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
     const barGrad = ctx.createLinearGradient(0, 0, W, 0);
-    barGrad.addColorStop(0, "#ef4444");
-    barGrad.addColorStop(0.5, "#3b82f6");
-    barGrad.addColorStop(1, "#10b981");
+    if (seriesId === "gtwc") {
+      barGrad.addColorStop(0, "#eab308");
+      barGrad.addColorStop(0.5, "#cbd5e1");
+      barGrad.addColorStop(1, "#cd7f32");
+    } else if (seriesId === "wec") {
+      barGrad.addColorStop(0, "#ef4444");
+      barGrad.addColorStop(0.5, "#f97316");
+      barGrad.addColorStop(1, "#10b981");
+    } else if (seriesClass === "GTP") {
+      barGrad.addColorStop(0, "#ffffff");
+      barGrad.addColorStop(1, "#d4d4d8");
+    } else if (seriesClass === "LMP2") {
+      barGrad.addColorStop(0, "#1d4ed8");
+      barGrad.addColorStop(1, "#60a5fa");
+    } else {
+      barGrad.addColorStop(0, "#ef4444");
+      barGrad.addColorStop(1, "#10b981");
+    }
     ctx.fillStyle = barGrad;
     ctx.fillRect(0, 0, W, 5);
 
-    const clsTheme = classTheme(seriesClass, tiers);
+    const clsTheme = classTheme(seriesClass, tiers, seriesId);
     roundRectPath(ctx, padX, 34, 52, 34, 6);
     ctx.fillStyle = clsTheme.accent;
     ctx.fill();
     ctx.font = "800 13px Consolas, monospace";
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = clsTheme.badgeFg || "#ffffff";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(seriesClass, padX + 26, 51.5);
@@ -1099,7 +1251,7 @@
     ctx.fillStyle = "#647692";
     ctx.fillText(`${opts.seasonName || "League"}  ·  ${weightLine}`, padX + 66, 110);
 
-    ctx.strokeStyle = "#1f2c44";
+    ctx.strokeStyle = "#27272a";
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(padX, headerH - 12);
@@ -1109,16 +1261,16 @@
     if (!drivers.length) {
       ctx.textAlign = "center";
       ctx.font = "600 16px 'Segoe UI', system-ui, sans-serif";
-      ctx.fillStyle = "#647692";
+      ctx.fillStyle = "#71717a";
       ctx.fillText("No drivers available for this selection.", W / 2, headerH + 60);
     } else if (layout === "split" && hasTiers) {
-      renderDarkSplitBody(ctx, { tierGroups, tiers, unassignedDrivers, isPre, showSub, W, padX, startY: headerH + 4, rowH, rowGap });
+      renderDarkSplitBody(ctx, { tierGroups, tiers, seriesId, unassignedDrivers, isPre, showSub, W, padX, startY: headerH + 4, rowH, rowGap });
     } else {
-      renderDarkLadderBody(ctx, { drivers, tiers, isPre, isGt3: hasTiers, seriesClass, showSub, W, padX, startY: headerH + 2, rowH, rowGap });
+      renderDarkLadderBody(ctx, { drivers, tiers, seriesId, isPre, isGt3: hasTiers, seriesClass, showSub, W, padX, startY: headerH + 2, rowH, rowGap });
     }
 
     const fy = H - footerH;
-    ctx.strokeStyle = "#1b263b";
+    ctx.strokeStyle = "#27272a";
     ctx.beginPath();
     ctx.moveTo(padX, fy + 6);
     ctx.lineTo(W - padX, fy + 6);
@@ -1126,7 +1278,7 @@
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.font = "600 11.5px 'Segoe UI', system-ui, sans-serif";
-    ctx.fillStyle = "#647692";
+    ctx.fillStyle = "#71717a";
     ctx.fillText(`GridBalance · ${seriesName}`, padX, fy + 29);
     ctx.textAlign = "right";
     ctx.fillText(`Pure On-Track Power Ranking · ${new Date().toISOString().slice(0, 10)}`, W - padX, fy + 29);
@@ -1134,9 +1286,9 @@
 
   function drawRankBadge(ctx, x, y, rank) {
     const size = 32;
-    let bg = "#1a253b";
-    let border = "#2c3d5e";
-    let fg = "#cbd5e1";
+    let bg = "#1f1f24";
+    let border = "#3f3f46";
+    let fg = "#d4d4d8";
     if (rank === 1) { bg = "rgba(245, 158, 11, 0.22)"; border = "#f59e0b"; fg = "#fde68a"; }
     else if (rank === 2) { bg = "rgba(203, 213, 225, 0.18)"; border = "#94a3b8"; fg = "#f1f5f9"; }
     else if (rank === 3) { bg = "rgba(217, 119, 6, 0.2)"; border = "#d97706"; fg = "#fed7aa"; }
@@ -1154,11 +1306,11 @@
   }
 
   function renderDarkLadderBody(ctx, p) {
-    const { drivers, tiers, isPre, isGt3, seriesClass, showSub, W, padX, startY, rowH, rowGap } = p;
+    const { drivers, tiers, seriesId, isPre, isGt3, seriesClass, showSub, W, padX, startY, rowH, rowGap } = p;
     const contentW = W - padX * 2;
     ctx.textBaseline = "middle";
     ctx.font = "700 10.5px 'Segoe UI', system-ui, sans-serif";
-    ctx.fillStyle = "#647692";
+    ctx.fillStyle = "#71717a";
     ctx.textAlign = "left";
     ctx.fillText("RANK", padX + 12, startY + 12);
     ctx.fillText("DRIVER / CAR", padX + 64, startY + 12);
@@ -1171,11 +1323,11 @@
     let y = startY + 28;
     for (let i = 0; i < drivers.length; i++) {
       const d = drivers[i];
-      const theme = classTheme(isGt3 ? d.current_class : seriesClass, tiers);
+      const theme = classTheme(isGt3 ? d.current_class : seriesClass, tiers, seriesId);
       roundRectPath(ctx, padX, y, contentW, rowH, 8);
-      ctx.fillStyle = i % 2 === 0 ? "#121b2c" : "#0f1726";
+      ctx.fillStyle = i % 2 === 0 ? "#161619" : "#121215";
       ctx.fill();
-      ctx.strokeStyle = "#1e2a40";
+      ctx.strokeStyle = "#27272a";
       ctx.lineWidth = 1;
       ctx.stroke();
 
@@ -1241,7 +1393,7 @@
       const barW = showSub ? 150 : 300;
       const barX = W - padX - 205 - barW;
       roundRectPath(ctx, barX, y + rowH / 2 - 4, barW, 8, 4);
-      ctx.fillStyle = "#1b273e";
+      ctx.fillStyle = "#27272a";
       ctx.fill();
       const fillPct = 0.10 + 0.90 * ((clamp(d.power_score, SCORE_FLOOR, 100) - SCORE_FLOOR) / (100 - SCORE_FLOOR));
       roundRectPath(ctx, barX, y + rowH / 2 - 4, Math.max(4, fillPct * barW), 8, 4);
@@ -1267,7 +1419,7 @@
   }
 
   function renderDarkSplitBody(ctx, p) {
-    const { tierGroups, tiers, unassignedDrivers, isPre, showSub, W, padX, startY, rowH, rowGap } = p;
+    const { tierGroups, tiers, seriesId, unassignedDrivers, isPre, showSub, W, padX, startY, rowH, rowGap } = p;
     const colCount = Math.max(tierGroups.length, 1);
     const colGap = colCount === 3 ? 16 : 20;
     const colW = (W - padX * 2 - colGap * (colCount - 1)) / colCount;
@@ -1275,7 +1427,7 @@
       title: tg.name.toUpperCase(),
       list: tg.list,
       x: padX + i * (colW + colGap),
-      theme: classTheme(tg.name, tiers),
+      theme: classTheme(tg.name, tiers, seriesId),
     }));
     for (const col of cols) {
       roundRectPath(ctx, col.x, startY, colW, 38, 8);
@@ -1294,9 +1446,9 @@
       let y = startY + 48;
       col.list.forEach((d, idx) => {
         roundRectPath(ctx, col.x, y, colW, rowH, 8);
-        ctx.fillStyle = idx % 2 === 0 ? "#121b2c" : "#0f1726";
+        ctx.fillStyle = idx % 2 === 0 ? "#161619" : "#121215";
         ctx.fill();
-        ctx.strokeStyle = "#1e2a40";
+        ctx.strokeStyle = "#27272a";
         ctx.stroke();
         ctx.fillStyle = col.theme.accent;
         roundRectPath(ctx, col.x, y + 6, 4, rowH - 12, 2);
@@ -1339,9 +1491,10 @@
     if (unassignedDrivers.length) {
       const maxColRows = Math.max(...tierGroups.map((g) => g.list.length), 1);
       const uy = startY + 52 + maxColRows * (rowH + rowGap) + 6;
+      const uTh = classTheme("UNASSIGNED", tiers, seriesId);
       ctx.textAlign = "left";
       ctx.font = "800 12px Consolas, monospace";
-      ctx.fillStyle = "#94a3b8";
+      ctx.fillStyle = uTh.fg;
       ctx.fillText(`UNASSIGNED (${unassignedDrivers.length})`, padX + 4, uy + 14);
     }
   }

@@ -457,7 +457,7 @@ class DesktopAPI:
             "active_series": sid,
             "series_meta": sdef.to_dict(),
             "series_list": [sd.to_dict() for sd in list_series_defs()],
-            "active_class_meta": cdef.to_dict(),
+            "active_class_meta": cdef.to_dict(series_id=sdef.id),
             "seasons": seasons,
             "active_season": active_season,
             "active_class": sclass,

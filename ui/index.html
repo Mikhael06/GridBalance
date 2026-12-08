@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GridBalance</title>
-  <link rel="icon" type="image/png" href="assets/eor_icon.png" />
+  <link rel="icon" type="image/png" href="assets/gridbalance_icon.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body class="series-imsa">
@@ -20,7 +20,7 @@
   <header class="topbar">
     <div class="topbar-left">
       <div class="brand">
-        <div class="brand-emblem" id="brandEmblem">IMSA</div>
+        <img src="assets/gridbalance_icon.png" alt="GridBalance" class="brand-logo" />
         <div class="brand-text">
           <h1 id="brandTitle">GridBalance — IMSA</h1>
           <span class="brand-sub" id="brandSubtitle">Benchmark &amp; Power Rankings</span>
@@ -1199,6 +1199,10 @@
               <option value="manufacturer">Manufacturer Colors</option>
               <option value="class">Class Colors</option>
             </select>
+          </label>
+          <label class="field-label">
+            <span>Series Header Title (optional)</span>
+            <input type="text" id="prSeriesHeaderInput" class="text-input" placeholder="Auto (e.g. IMSA, WEC, GT World Challenge)" />
           </label>
           <label class="field-label">
             <span>Banner Title Override (optional)</span>

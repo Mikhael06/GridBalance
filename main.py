@@ -21,6 +21,7 @@ def launch_desktop(db_path: Path, debug: bool = False) -> None:
     db = Database(db_path)
     api = DesktopAPI(db)
 
+    icon_path = get_resource_dir() / "ui" / "assets" / "gridbalance_icon.ico"
     window = webview.create_window(
         title="GridBalance",
         url=ui_index.as_uri(),
@@ -28,11 +29,14 @@ def launch_desktop(db_path: Path, debug: bool = False) -> None:
         width=1480,
         height=920,
         min_size=(1160, 720),
-        background_color="#0b0f17",
+        background_color="#09090b",
         text_select=True,
     )
     api.attach_window(window)
-    webview.start(debug=debug, gui="edgechromium")
+    start_kwargs = {"debug": debug, "gui": "edgechromium"}
+    if icon_path.exists():
+        start_kwargs["icon"] = str(icon_path)
+    webview.start(**start_kwargs)
 
 
 def main() -> int:

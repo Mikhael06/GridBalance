@@ -64,19 +64,107 @@ function isGt3Class() {
 }
 
 function tierStyle(tierName, tiers = activeTiers()) {
+  const sid = String(state.activeSeries || "imsa").toLowerCase();
   if (!tierName || !tiers.length) {
+    if (sid === "gtwc") {
+      return {
+        role: "unassigned",
+        badgeCls: "class-unassigned",
+        btnCls: "active-unassigned",
+        chipCls: "",
+        dotCls: "",
+        statCls: "stat-unassigned",
+        color: "#ef4444",
+        text: "#fca5a5",
+        zoneBg: "rgba(239, 68, 68, 0.12)",
+        nodeFg: "#ffffff",
+      };
+    }
     return {
       role: "unassigned",
       badgeCls: "class-unassigned",
       btnCls: "active-unassigned",
       chipCls: "",
       dotCls: "",
-      statCls: "stat-muted",
-      color: "#64748b",
-      text: "#94a3b8",
+      statCls: "stat-unassigned",
+      color: "#71717a",
+      text: "#a1a1aa",
+      zoneBg: "rgba(161, 161, 170, 0.08)",
+      nodeFg: "#ffffff",
     };
   }
   const idx = tiers.indexOf(tierName);
+  if (sid === "gtwc") {
+    if (idx === 0) {
+      return {
+        role: "top",
+        badgeCls: "class-pro",
+        btnCls: "active-pro",
+        chipCls: "chip-pro",
+        dotCls: "dot-pro",
+        statCls: "stat-pro",
+        color: "#eab308",
+        text: "#fde047",
+        zoneBg: "rgba(234, 179, 8, 0.09)",
+        nodeFg: "#18181b",
+      };
+    }
+    if (tiers.length === 3 && idx === 1) {
+      return {
+        role: "mid",
+        badgeCls: "class-mid",
+        btnCls: "active-mid",
+        chipCls: "chip-mid",
+        dotCls: "dot-mid",
+        statCls: "stat-mid",
+        color: "#cbd5e1",
+        text: "#f1f5f9",
+        zoneBg: "rgba(203, 213, 225, 0.08)",
+        nodeFg: "#09090b",
+      };
+    }
+    return {
+      role: "bottom",
+      badgeCls: "class-gtd",
+      btnCls: "active-gtd",
+      chipCls: "chip-gtd",
+      dotCls: "dot-gtd",
+      statCls: "stat-gtd",
+      color: "#cd7f32",
+      text: "#f0b37e",
+      zoneBg: "rgba(205, 127, 50, 0.10)",
+      nodeFg: "#18181b",
+    };
+  }
+  if (sid === "wec") {
+    if (idx === 0) {
+      return {
+        role: "top",
+        badgeCls: "class-pro",
+        btnCls: "active-pro",
+        chipCls: "chip-pro",
+        dotCls: "dot-pro",
+        statCls: "stat-pro",
+        color: "#f97316",
+        text: "#fdba74",
+        zoneBg: "rgba(249, 115, 22, 0.10)",
+        nodeFg: "#ffffff",
+      };
+    }
+    return {
+      role: "bottom",
+      badgeCls: "class-gtd",
+      btnCls: "active-gtd",
+      chipCls: "chip-gtd",
+      dotCls: "dot-gtd",
+      statCls: "stat-gtd",
+      color: "#10b981",
+      text: "#6ee7b7",
+      zoneBg: "rgba(16, 185, 129, 0.08)",
+      nodeFg: "#ffffff",
+    };
+  }
+  // IMSA / default: Top (Red), Mid (Blue), Bottom (Green)
   if (idx === 0) {
     return {
       role: "top",
@@ -87,6 +175,8 @@ function tierStyle(tierName, tiers = activeTiers()) {
       statCls: "stat-pro",
       color: "#ef4444",
       text: "#f87171",
+      zoneBg: "rgba(239, 68, 68, 0.09)",
+      nodeFg: "#ffffff",
     };
   }
   if (tiers.length === 3 && idx === 1) {
@@ -99,6 +189,8 @@ function tierStyle(tierName, tiers = activeTiers()) {
       statCls: "stat-mid",
       color: "#3b82f6",
       text: "#60a5fa",
+      zoneBg: "rgba(59, 130, 246, 0.09)",
+      nodeFg: "#ffffff",
     };
   }
   return {
@@ -110,14 +202,34 @@ function tierStyle(tierName, tiers = activeTiers()) {
     statCls: "stat-gtd",
     color: "#10b981",
     text: "#34d399",
+    zoneBg: "rgba(16, 185, 129, 0.08)",
+    nodeFg: "#ffffff",
   };
 }
 
 function activeClassAccent() {
+  const sid = String(state.activeSeries || "imsa").toLowerCase();
+  if (sid === "imsa") {
+    if (state.activeClass === "LMP2") return "#3b82f6";
+    if (state.activeClass === "GTP") return "#f8fafc";
+    return "#10b981";
+  }
+  if (sid === "wec") {
+    if (state.activeClass === "GTP") return "#ef4444";
+    return "#f97316";
+  }
+  if (sid === "gtwc") {
+    return "#eab308";
+  }
   if (state.activeClassMeta && state.activeClassMeta.accent) return state.activeClassMeta.accent;
-  if (state.activeClass === "LMP2") return "#3b82f6";
-  if (state.activeClass === "GTP") return "#f97316";
   return "#10b981";
+}
+
+function activeClassNodeFg() {
+  const sid = String(state.activeSeries || "imsa").toLowerCase();
+  if (sid === "imsa" && state.activeClass === "GTP") return "#09090b";
+  if (sid === "gtwc") return "#18181b";
+  return "#ffffff";
 }
 
 function activeSeriesName() {
@@ -389,9 +501,12 @@ function syncClassChrome() {
   const sName = activeSeriesName();
   const sShort = activeSeriesShort();
 
-  // Series theme class & header branding
-  document.body.classList.remove("series-imsa", "series-wec", "series-gtwc");
+  // Series & class theme classes + header branding
+  document.body.classList.remove("series-imsa", "series-wec", "series-gtwc", "class-gt3", "class-lmp2", "class-gtp");
   document.body.classList.add(`series-${state.activeSeries}`);
+  if (state.workspace !== "preseason") {
+    document.body.classList.add(`class-${cls.toLowerCase()}`);
+  }
   document.title = `GridBalance — ${sName}`;
   if ($("brandTitle")) $("brandTitle").textContent = `GridBalance — ${sName}`;
   if ($("brandEmblem")) $("brandEmblem").textContent = sShort;
@@ -923,7 +1038,7 @@ function renderDistributionChart(ev) {
   const drivers = ev.drivers || [];
   if (!drivers.length) {
     svg.innerHTML = `
-      <text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="#647692" font-size="13">
+      <text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="#71717a" font-size="13">
         Import iRacing results or click "Load Demo Season" to visualize the Benchmark Score
       </text>`;
     return;
@@ -996,11 +1111,12 @@ function renderDistributionChart(ev) {
     const val = xMin + (xSpan * i) / tickCount;
     const gx = xOf(val);
     gridHtml += `
-      <line x1="${gx.toFixed(1)}" y1="${mt}" x2="${gx.toFixed(1)}" y2="${mt + plotH}" stroke="#1f2b40" stroke-dasharray="3 3" />
-      <text x="${gx.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="#647692" font-size="11" font-family="Consolas, monospace">${val.toFixed(0)}</text>`;
+      <line x1="${gx.toFixed(1)}" y1="${mt}" x2="${gx.toFixed(1)}" y2="${mt + plotH}" stroke="#27272a" stroke-dasharray="3 3" />
+      <text x="${gx.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="#71717a" font-size="11" font-family="Consolas, monospace">${val.toFixed(0)}</text>`;
   }
 
   const accent = activeClassAccent();
+  const rackNodeFg = activeClassNodeFg();
   const topScore = drivers.length ? drivers[0].final_score : 50;
 
   // Driver nodes
@@ -1008,7 +1124,8 @@ function renderDistributionChart(ev) {
     .map(({ d, x, y }) => {
       const st = tiered ? tierStyle(d.assigned_class, tiers) : null;
       const fill = tiered ? st.color : accent;
-      const stroke = tiered && d.on_bubble ? "#fbbf24" : tiered && d.is_locked ? "#a5b4fc" : "#0b0f17";
+      const txtFg = tiered ? st.nodeFg : rackNodeFg;
+      const stroke = tiered && d.on_bubble ? "#fbbf24" : tiered && d.is_locked ? "#a5b4fc" : "#09090b";
       const strokeW = tiered && (d.on_bubble || d.is_locked) ? 2.4 : 1.5;
       const initials = d.driver_name
         .split(/\s+/)
@@ -1021,7 +1138,7 @@ function renderDistributionChart(ev) {
           <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}" />
           ${
             radius >= 7
-              ? `<text x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700" pointer-events="none">${escapeHtml(initials)}</text>`
+              ? `<text x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="middle" fill="${txtFg}" font-size="7.5" font-weight="800" pointer-events="none">${escapeHtml(initials)}</text>`
               : ""
           }
         </g>`;
@@ -1030,27 +1147,37 @@ function renderDistributionChart(ev) {
 
   let zoneHtml = "";
   if (isThree) {
+    const stTop = tierStyle(tiers[0], tiers);
+    const stMid = tierStyle(tiers[1], tiers);
+    const stBot = tierStyle(tiers[2], tiers);
     const midCenterX = (cutLoX + cutX) / 2;
     zoneHtml = `
-      <rect x="${ml}" y="${mt}" width="${Math.max(0, cutLoX - ml).toFixed(1)}" height="${plotH}" fill="rgba(16, 185, 129, 0.08)" />
-      <rect x="${cutLoX.toFixed(1)}" y="${mt}" width="${Math.max(0, cutX - cutLoX).toFixed(1)}" height="${plotH}" fill="rgba(59, 130, 246, 0.08)" />
-      <rect x="${cutX.toFixed(1)}" y="${mt}" width="${Math.max(0, ml + plotW - cutX).toFixed(1)}" height="${plotH}" fill="rgba(239, 68, 68, 0.08)" />
+      <rect x="${ml}" y="${mt}" width="${Math.max(0, cutLoX - ml).toFixed(1)}" height="${plotH}" fill="${stBot.zoneBg}" />
+      <rect x="${cutLoX.toFixed(1)}" y="${mt}" width="${Math.max(0, cutX - cutLoX).toFixed(1)}" height="${plotH}" fill="${stMid.zoneBg}" />
+      <rect x="${cutX.toFixed(1)}" y="${mt}" width="${Math.max(0, ml + plotW - cutX).toFixed(1)}" height="${plotH}" fill="${stTop.zoneBg}" />
       ${bubble > 0 ? `<rect x="${bLoLeftX.toFixed(1)}" y="${mt}" width="${Math.max(0, bLoRightX - bLoLeftX).toFixed(1)}" height="${plotH}" fill="rgba(245, 158, 11, 0.12)" />` : ""}
       ${bubble > 0 ? `<rect x="${bLeftX.toFixed(1)}" y="${mt}" width="${Math.max(0, bRightX - bLeftX).toFixed(1)}" height="${plotH}" fill="rgba(245, 158, 11, 0.12)" />` : ""}
-      <text x="${ml + 8}" y="${mt + 15}" fill="#34d399" font-size="10.5" font-weight="700" opacity="0.85">◀ ${escapeHtml(tiers[2].toUpperCase())}</text>
-      <text x="${midCenterX.toFixed(1)}" y="${mt + 15}" text-anchor="middle" fill="#60a5fa" font-size="10.5" font-weight="700" opacity="0.9">${escapeHtml(tiers[1].toUpperCase())}</text>
-      <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="#f87171" font-size="10.5" font-weight="700" opacity="0.85">${escapeHtml(tiers[0].toUpperCase())} ▶</text>`;
+      <text x="${ml + 8}" y="${mt + 15}" fill="${stBot.text}" font-size="10.5" font-weight="700" opacity="0.9">◀ ${escapeHtml(tiers[2].toUpperCase())}</text>
+      <text x="${midCenterX.toFixed(1)}" y="${mt + 15}" text-anchor="middle" fill="${stMid.text}" font-size="10.5" font-weight="700" opacity="0.95">${escapeHtml(tiers[1].toUpperCase())}</text>
+      <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="${stTop.text}" font-size="10.5" font-weight="700" opacity="0.9">${escapeHtml(tiers[0].toUpperCase())} ▶</text>`;
   } else if (tiered) {
+    const stTop = tierStyle(tiers[0], tiers);
+    const stBot = tierStyle(tiers[1], tiers);
     zoneHtml = `
-      <rect x="${ml}" y="${mt}" width="${Math.max(0, cutX - ml).toFixed(1)}" height="${plotH}" fill="rgba(16, 185, 129, 0.07)" />
-      <rect x="${cutX.toFixed(1)}" y="${mt}" width="${Math.max(0, ml + plotW - cutX).toFixed(1)}" height="${plotH}" fill="rgba(239, 68, 68, 0.08)" />
+      <rect x="${ml}" y="${mt}" width="${Math.max(0, cutX - ml).toFixed(1)}" height="${plotH}" fill="${stBot.zoneBg}" />
+      <rect x="${cutX.toFixed(1)}" y="${mt}" width="${Math.max(0, ml + plotW - cutX).toFixed(1)}" height="${plotH}" fill="${stTop.zoneBg}" />
       ${bubble > 0 ? `<rect x="${bLeftX.toFixed(1)}" y="${mt}" width="${Math.max(0, bRightX - bLeftX).toFixed(1)}" height="${plotH}" fill="rgba(245, 158, 11, 0.13)" />` : ""}
-      <text x="${ml + 8}" y="${mt + 15}" fill="#34d399" font-size="10.5" font-weight="700" opacity="0.85">◀ ${escapeHtml(tiers[1].toUpperCase())}</text>
-      <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="#f87171" font-size="10.5" font-weight="700" opacity="0.85">${escapeHtml(tiers[0].toUpperCase())} ▶</text>`;
+      <text x="${ml + 8}" y="${mt + 15}" fill="${stBot.text}" font-size="10.5" font-weight="700" opacity="0.9">◀ ${escapeHtml(tiers[1].toUpperCase())}</text>
+      <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="${stTop.text}" font-size="10.5" font-weight="700" opacity="0.9">${escapeHtml(tiers[0].toUpperCase())} ▶</text>`;
   } else {
+    const rackBg = state.activeSeries === "imsa" && state.activeClass === "GTP"
+      ? "rgba(255, 255, 255, 0.05)"
+      : state.activeSeries === "wec" && state.activeClass === "GTP"
+        ? "rgba(239, 68, 68, 0.06)"
+        : "rgba(59, 130, 246, 0.06)";
     zoneHtml = `
-      <rect x="${ml}" y="${mt}" width="${plotW}" height="${plotH}" fill="rgba(59, 130, 246, 0.04)" />
-      <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="${accent}" font-size="10.5" font-weight="700" opacity="0.9">${escapeHtml(state.activeClass)} RACK &amp; STACK ▶</text>`;
+      <rect x="${ml}" y="${mt}" width="${plotW}" height="${plotH}" fill="${rackBg}" />
+      <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="${accent}" font-size="10.5" font-weight="700" opacity="0.95">${escapeHtml(state.activeClass)} RACK &amp; STACK ▶</text>`;
   }
 
   let handlesHtml = "";
@@ -1059,14 +1186,14 @@ function renderDistributionChart(ev) {
       <g id="goalpostHandle" style="cursor: ew-resize;">
         <line x1="${cutX.toFixed(1)}" y1="${mt - 4}" x2="${cutX.toFixed(1)}" y2="${mt + plotH}" stroke="#f59e0b" stroke-width="2.5" />
         <rect x="${(cutX - 34).toFixed(1)}" y="4" width="68" height="20" rx="5" fill="#f59e0b" />
-        <text x="${cutX.toFixed(1)}" y="17.5" text-anchor="middle" fill="#0b0f17" font-size="11" font-weight="800" font-family="Consolas, monospace">⇄ ${cutoff.toFixed(1)}</text>
+        <text x="${cutX.toFixed(1)}" y="17.5" text-anchor="middle" fill="#09090b" font-size="11" font-weight="800" font-family="Consolas, monospace">⇄ ${cutoff.toFixed(1)}</text>
       </g>`;
     if (isThree) {
       handlesHtml += `
         <g id="goalpostHandleLower" style="cursor: ew-resize;">
-          <line x1="${cutLoX.toFixed(1)}" y1="${mt - 4}" x2="${cutLoX.toFixed(1)}" y2="${mt + plotH}" stroke="#38bdf8" stroke-width="2.5" />
-          <rect x="${(cutLoX - 34).toFixed(1)}" y="4" width="68" height="20" rx="5" fill="#38bdf8" />
-          <text x="${cutLoX.toFixed(1)}" y="17.5" text-anchor="middle" fill="#0b0f17" font-size="11" font-weight="800" font-family="Consolas, monospace">⇄ ${cutoffLo.toFixed(1)}</text>
+          <line x1="${cutLoX.toFixed(1)}" y1="${mt - 4}" x2="${cutLoX.toFixed(1)}" y2="${mt + plotH}" stroke="#e2e8f0" stroke-width="2.5" />
+          <rect x="${(cutLoX - 34).toFixed(1)}" y="4" width="68" height="20" rx="5" fill="#e2e8f0" />
+          <text x="${cutLoX.toFixed(1)}" y="17.5" text-anchor="middle" fill="#09090b" font-size="11" font-weight="800" font-family="Consolas, monospace">⇄ ${cutoffLo.toFixed(1)}</text>
         </g>`;
     }
   }
@@ -1074,9 +1201,9 @@ function renderDistributionChart(ev) {
   svg.innerHTML = `
     ${zoneHtml}
     ${gridHtml}
-    <line x1="${ml}" y1="${mt + plotH}" x2="${ml + plotW}" y2="${mt + plotH}" stroke="#324461" />
-    <line x1="${meanX.toFixed(1)}" y1="${mt}" x2="${meanX.toFixed(1)}" y2="${mt + plotH}" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.65" />
-    <text x="${meanX.toFixed(1)}" y="${mt - 14}" text-anchor="middle" fill="#94a3b8" font-size="9.5">Mean ${gp.mean.toFixed(1)}</text>
+    <line x1="${ml}" y1="${mt + plotH}" x2="${ml + plotW}" y2="${mt + plotH}" stroke="#3f3f46" />
+    <line x1="${meanX.toFixed(1)}" y1="${mt}" x2="${meanX.toFixed(1)}" y2="${mt + plotH}" stroke="#a1a1aa" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.65" />
+    <text x="${meanX.toFixed(1)}" y="${mt - 14}" text-anchor="middle" fill="#a1a1aa" font-size="9.5">Mean ${gp.mean.toFixed(1)}</text>
     ${nodesHtml}
     ${handlesHtml}
   `;
@@ -1168,7 +1295,7 @@ function renderTrendChart(ev) {
 
   const hist = ev.goalpost_history || [];
   if (!hist.length) {
-    svg.innerHTML = `<text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="#647692" font-size="12">No rounds yet</text>`;
+    svg.innerHTML = `<text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="#71717a" font-size="12">No rounds yet</text>`;
     return;
   }
 
@@ -1199,8 +1326,8 @@ function renderTrendChart(ev) {
     const v = yMin + (ySpan * i) / 4;
     const gy = yOf(v);
     gridHtml += `
-      <line x1="${ml}" y1="${gy.toFixed(1)}" x2="${ml + plotW}" y2="${gy.toFixed(1)}" stroke="#1f2b40" stroke-dasharray="3 3" />
-      <text x="${ml - 6}" y="${(gy + 3.5).toFixed(1)}" text-anchor="end" fill="#647692" font-size="10" font-family="Consolas, monospace">${v.toFixed(0)}</text>`;
+      <line x1="${ml}" y1="${gy.toFixed(1)}" x2="${ml + plotW}" y2="${gy.toFixed(1)}" stroke="#27272a" stroke-dasharray="3 3" />
+      <text x="${ml - 6}" y="${(gy + 3.5).toFixed(1)}" text-anchor="end" fill="#71717a" font-size="10" font-family="Consolas, monospace">${v.toFixed(0)}</text>`;
   }
 
   const gpPts = hist.map((h, i) => `${xOf(i).toFixed(1)},${yOf(h.cutoff).toFixed(1)}`).join(" ");
@@ -1216,7 +1343,7 @@ function renderTrendChart(ev) {
       const cyMean = yOf(h.mean);
       if (!tiered) {
         return `
-          <circle cx="${cx.toFixed(1)}" cy="${cyMean.toFixed(1)}" r="4.5" fill="${accent}" stroke="#0b0f17" stroke-width="1.5" />
+          <circle cx="${cx.toFixed(1)}" cy="${cyMean.toFixed(1)}" r="4.5" fill="${accent}" stroke="#09090b" stroke-width="1.5" />
           <text x="${cx.toFixed(1)}" y="${(cyMean - 9).toFixed(1)}" text-anchor="middle" fill="${accent}" font-size="10" font-weight="700" font-family="Consolas, monospace">${h.mean.toFixed(1)}</text>
           <text x="${cx.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="#93a4be" font-size="10.5">R${h.round_number}</text>`;
       }
@@ -1224,12 +1351,12 @@ function renderTrendChart(ev) {
       if (isThree && h.cutoff_lower != null) {
         const cyLo = yOf(h.cutoff_lower);
         loHtml = `
-          <circle cx="${cx.toFixed(1)}" cy="${cyLo.toFixed(1)}" r="4" fill="#38bdf8" stroke="#0b0f17" stroke-width="1.5" />
+          <circle cx="${cx.toFixed(1)}" cy="${cyLo.toFixed(1)}" r="4" fill="#38bdf8" stroke="#09090b" stroke-width="1.5" />
           <text x="${cx.toFixed(1)}" y="${(cyLo + 13).toFixed(1)}" text-anchor="middle" fill="#7dd3fc" font-size="9.5" font-weight="700" font-family="Consolas, monospace">${Number(h.cutoff_lower).toFixed(1)}</text>`;
       }
       return `
         <circle cx="${cx.toFixed(1)}" cy="${cyMean.toFixed(1)}" r="3" fill="#94a3b8" />
-        <circle cx="${cx.toFixed(1)}" cy="${cyGp.toFixed(1)}" r="4.5" fill="#f59e0b" stroke="#0b0f17" stroke-width="1.5" />
+        <circle cx="${cx.toFixed(1)}" cy="${cyGp.toFixed(1)}" r="4.5" fill="#f59e0b" stroke="#09090b" stroke-width="1.5" />
         <text x="${cx.toFixed(1)}" y="${(cyGp - 9).toFixed(1)}" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="700" font-family="Consolas, monospace">${h.cutoff.toFixed(1)}</text>
         ${loHtml}
         <text x="${cx.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="#93a4be" font-size="10.5">R${h.round_number}</text>`;
@@ -1440,7 +1567,7 @@ function renderLeagueRosterTab() {
     });
     statsEl.innerHTML =
       tierPills.join("") +
-      `<span class="stat-pill stat-muted gt3-only">Unassigned: <strong>${unCnt}</strong></span>` +
+      `<span class="stat-pill stat-unassigned gt3-only">Unassigned: <strong>${unCnt}</strong></span>` +
       `<span class="stat-pill stat-amber gt3-only">Mismatches: <strong>${misCnt}</strong></span>` +
       `<span class="stat-pill stat-muted">Inactive: <strong>${inactiveRoster.length}</strong></span>`;
   }
@@ -1968,7 +2095,7 @@ function renderPreseasonDistributionChart(ev) {
   const drivers = ev.drivers || [];
   if (!drivers.length) {
     svg.innerHTML = `
-      <text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="#647692" font-size="13">
+      <text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="#71717a" font-size="13">
         Import a Pre-Season Testing CSV/JSON or click "Load Sample Test" to see Pace + iRating ballpark splits
       </text>`;
     return;
@@ -2034,15 +2161,15 @@ function renderPreseasonDistributionChart(ev) {
     const val = xMin + (xSpan * i) / 6;
     const gx = xOf(val);
     gridHtml += `
-      <line x1="${gx.toFixed(1)}" y1="${mt}" x2="${gx.toFixed(1)}" y2="${mt + plotH}" stroke="#1f2b40" stroke-dasharray="3 3" />
-      <text x="${gx.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="#647692" font-size="11" font-family="Consolas, monospace">${val.toFixed(0)}</text>`;
+      <line x1="${gx.toFixed(1)}" y1="${mt}" x2="${gx.toFixed(1)}" y2="${mt + plotH}" stroke="#27272a" stroke-dasharray="3 3" />
+      <text x="${gx.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="#71717a" font-size="11" font-family="Consolas, monospace">${val.toFixed(0)}</text>`;
   }
 
   const nodesHtml = placed
     .map(({ d, x, y }) => {
       const st = tierStyle(d.assigned_class, psTiers);
       const fill = st.color;
-      const stroke = d.on_bubble ? "#fbbf24" : d.is_locked ? "#a5b4fc" : "#0b0f17";
+      const stroke = d.on_bubble ? "#fbbf24" : d.is_locked ? "#a5b4fc" : "#09090b";
       const strokeW = d.on_bubble || d.is_locked ? 2.4 : 1.5;
       const initials = d.driver_name
         .split(/\s+/)
@@ -2055,48 +2182,52 @@ function renderPreseasonDistributionChart(ev) {
           <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}" />
           ${
             radius >= 7
-              ? `<text x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700" pointer-events="none">${escapeHtml(initials)}</text>`
+              ? `<text x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="middle" fill="${st.nodeFg}" font-size="7.5" font-weight="800" pointer-events="none">${escapeHtml(initials)}</text>`
               : ""
           }
         </g>`;
     })
     .join("");
 
+  const stPsTop = tierStyle(psTiers[0], psTiers);
+  const stPsMid = isThree ? tierStyle(psTiers[1], psTiers) : null;
+  const stPsBot = tierStyle(psTiers[psTiers.length - 1], psTiers);
+
   const zoneHtml = isThree
     ? `
-      <rect x="${ml}" y="${mt}" width="${Math.max(0, cutLoX - ml).toFixed(1)}" height="${plotH}" fill="rgba(16, 185, 129, 0.08)" />
-      <rect x="${cutLoX.toFixed(1)}" y="${mt}" width="${Math.max(0, cutX - cutLoX).toFixed(1)}" height="${plotH}" fill="rgba(59, 130, 246, 0.08)" />
-      <rect x="${cutX.toFixed(1)}" y="${mt}" width="${Math.max(0, ml + plotW - cutX).toFixed(1)}" height="${plotH}" fill="rgba(239, 68, 68, 0.08)" />
+      <rect x="${ml}" y="${mt}" width="${Math.max(0, cutLoX - ml).toFixed(1)}" height="${plotH}" fill="${stPsBot.zoneBg}" />
+      <rect x="${cutLoX.toFixed(1)}" y="${mt}" width="${Math.max(0, cutX - cutLoX).toFixed(1)}" height="${plotH}" fill="${stPsMid.zoneBg}" />
+      <rect x="${cutX.toFixed(1)}" y="${mt}" width="${Math.max(0, ml + plotW - cutX).toFixed(1)}" height="${plotH}" fill="${stPsTop.zoneBg}" />
       ${bubble > 0 ? `<rect x="${bLoLeftX.toFixed(1)}" y="${mt}" width="${Math.max(0, bLoRightX - bLoLeftX).toFixed(1)}" height="${plotH}" fill="rgba(245, 158, 11, 0.12)" />` : ""}
       ${bubble > 0 ? `<rect x="${bLeftX.toFixed(1)}" y="${mt}" width="${Math.max(0, bRightX - bLeftX).toFixed(1)}" height="${plotH}" fill="rgba(245, 158, 11, 0.12)" />` : ""}
-      <text x="${ml + 8}" y="${mt + 15}" fill="#34d399" font-size="10.5" font-weight="700" opacity="0.85">◀ ${escapeHtml(psTiers[2].toUpperCase())}</text>
-      <text x="${((cutLoX + cutX) / 2).toFixed(1)}" y="${mt + 15}" text-anchor="middle" fill="#60a5fa" font-size="10.5" font-weight="700" opacity="0.9">${escapeHtml(psTiers[1].toUpperCase())}</text>
-      <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="#f87171" font-size="10.5" font-weight="700" opacity="0.85">${escapeHtml(psTiers[0].toUpperCase())} ▶</text>`
+      <text x="${ml + 8}" y="${mt + 15}" fill="${stPsBot.text}" font-size="10.5" font-weight="700" opacity="0.9">◀ ${escapeHtml(psTiers[2].toUpperCase())}</text>
+      <text x="${((cutLoX + cutX) / 2).toFixed(1)}" y="${mt + 15}" text-anchor="middle" fill="${stPsMid.text}" font-size="10.5" font-weight="700" opacity="0.95">${escapeHtml(psTiers[1].toUpperCase())}</text>
+      <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="${stPsTop.text}" font-size="10.5" font-weight="700" opacity="0.9">${escapeHtml(psTiers[0].toUpperCase())} ▶</text>`
     : `
-      <rect x="${ml}" y="${mt}" width="${Math.max(0, cutX - ml).toFixed(1)}" height="${plotH}" fill="rgba(16, 185, 129, 0.07)" />
-      <rect x="${cutX.toFixed(1)}" y="${mt}" width="${Math.max(0, ml + plotW - cutX).toFixed(1)}" height="${plotH}" fill="rgba(239, 68, 68, 0.08)" />
+      <rect x="${ml}" y="${mt}" width="${Math.max(0, cutX - ml).toFixed(1)}" height="${plotH}" fill="${stPsBot.zoneBg}" />
+      <rect x="${cutX.toFixed(1)}" y="${mt}" width="${Math.max(0, ml + plotW - cutX).toFixed(1)}" height="${plotH}" fill="${stPsTop.zoneBg}" />
       ${bubble > 0 ? `<rect x="${bLeftX.toFixed(1)}" y="${mt}" width="${Math.max(0, bRightX - bLeftX).toFixed(1)}" height="${plotH}" fill="rgba(245, 158, 11, 0.13)" />` : ""}
-      <text x="${ml + 8}" y="${mt + 15}" fill="#34d399" font-size="10.5" font-weight="700" opacity="0.85">◀ PROJECTED ${escapeHtml(psTiers[1].toUpperCase())}</text>
-      <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="#f87171" font-size="10.5" font-weight="700" opacity="0.85">PROJECTED ${escapeHtml(psTiers[0].toUpperCase())} ▶</text>`;
+      <text x="${ml + 8}" y="${mt + 15}" fill="${stPsBot.text}" font-size="10.5" font-weight="700" opacity="0.9">◀ PROJECTED ${escapeHtml(psTiers[1].toUpperCase())}</text>
+      <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="${stPsTop.text}" font-size="10.5" font-weight="700" opacity="0.9">PROJECTED ${escapeHtml(psTiers[0].toUpperCase())} ▶</text>`;
 
   svg.innerHTML = `
     ${zoneHtml}
     ${gridHtml}
-    <line x1="${ml}" y1="${mt + plotH}" x2="${ml + plotW}" y2="${mt + plotH}" stroke="#324461" />
-    <line x1="${meanX.toFixed(1)}" y1="${mt}" x2="${meanX.toFixed(1)}" y2="${mt + plotH}" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.65" />
-    <text x="${meanX.toFixed(1)}" y="${mt - 14}" text-anchor="middle" fill="#94a3b8" font-size="9.5">Mean ${gp.mean.toFixed(1)}</text>
+    <line x1="${ml}" y1="${mt + plotH}" x2="${ml + plotW}" y2="${mt + plotH}" stroke="#3f3f46" />
+    <line x1="${meanX.toFixed(1)}" y1="${mt}" x2="${meanX.toFixed(1)}" y2="${mt + plotH}" stroke="#a1a1aa" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.65" />
+    <text x="${meanX.toFixed(1)}" y="${mt - 14}" text-anchor="middle" fill="#a1a1aa" font-size="9.5">Mean ${gp.mean.toFixed(1)}</text>
     ${nodesHtml}
     <g id="psGoalpostHandle" style="cursor: ew-resize;">
       <line x1="${cutX.toFixed(1)}" y1="${mt - 4}" x2="${cutX.toFixed(1)}" y2="${mt + plotH}" stroke="#f59e0b" stroke-width="2.5" />
       <rect x="${(cutX - 34).toFixed(1)}" y="4" width="68" height="20" rx="5" fill="#f59e0b" />
-      <text x="${cutX.toFixed(1)}" y="17.5" text-anchor="middle" fill="#0b0f17" font-size="11" font-weight="800" font-family="Consolas, monospace">⇄ ${cutoff.toFixed(1)}</text>
+      <text x="${cutX.toFixed(1)}" y="17.5" text-anchor="middle" fill="#09090b" font-size="11" font-weight="800" font-family="Consolas, monospace">⇄ ${cutoff.toFixed(1)}</text>
     </g>
     ${
       isThree
         ? `<g id="psGoalpostHandleLower" style="cursor: ew-resize;">
-            <line x1="${cutLoX.toFixed(1)}" y1="${mt - 4}" x2="${cutLoX.toFixed(1)}" y2="${mt + plotH}" stroke="#38bdf8" stroke-width="2.5" />
-            <rect x="${(cutLoX - 34).toFixed(1)}" y="4" width="68" height="20" rx="5" fill="#38bdf8" />
-            <text x="${cutLoX.toFixed(1)}" y="17.5" text-anchor="middle" fill="#0b0f17" font-size="11" font-weight="800" font-family="Consolas, monospace">⇄ ${cutoffLo.toFixed(1)}</text>
+            <line x1="${cutLoX.toFixed(1)}" y1="${mt - 4}" x2="${cutLoX.toFixed(1)}" y2="${mt + plotH}" stroke="#e2e8f0" stroke-width="2.5" />
+            <rect x="${(cutLoX - 34).toFixed(1)}" y="4" width="68" height="20" rx="5" fill="#e2e8f0" />
+            <text x="${cutLoX.toFixed(1)}" y="17.5" text-anchor="middle" fill="#09090b" font-size="11" font-weight="800" font-family="Consolas, monospace">⇄ ${cutoffLo.toFixed(1)}</text>
           </g>`
         : ""
     }
@@ -2163,7 +2294,7 @@ function renderPreseasonTrendChart(ev) {
 
   const hist = ev.goalpost_history || [];
   if (!hist.length) {
-    svg.innerHTML = `<text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="#647692" font-size="12">No test sessions yet</text>`;
+    svg.innerHTML = `<text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="#71717a" font-size="12">No test sessions yet</text>`;
     return;
   }
 
@@ -2190,8 +2321,8 @@ function renderPreseasonTrendChart(ev) {
     const v = yMin + (ySpan * i) / 4;
     const gy = yOf(v);
     gridHtml += `
-      <line x1="${ml}" y1="${gy.toFixed(1)}" x2="${ml + plotW}" y2="${gy.toFixed(1)}" stroke="#1f2b40" stroke-dasharray="3 3" />
-      <text x="${ml - 6}" y="${(gy + 3.5).toFixed(1)}" text-anchor="end" fill="#647692" font-size="10" font-family="Consolas, monospace">${v.toFixed(0)}</text>`;
+      <line x1="${ml}" y1="${gy.toFixed(1)}" x2="${ml + plotW}" y2="${gy.toFixed(1)}" stroke="#27272a" stroke-dasharray="3 3" />
+      <text x="${ml - 6}" y="${(gy + 3.5).toFixed(1)}" text-anchor="end" fill="#71717a" font-size="10" font-family="Consolas, monospace">${v.toFixed(0)}</text>`;
   }
 
   const gpPts = hist.map((h, i) => `${xOf(i).toFixed(1)},${yOf(h.cutoff).toFixed(1)}`).join(" ");
@@ -2209,12 +2340,12 @@ function renderPreseasonTrendChart(ev) {
       if (isThree && h.cutoff_lower != null) {
         const cyLo = yOf(h.cutoff_lower);
         loHtml = `
-          <circle cx="${cx.toFixed(1)}" cy="${cyLo.toFixed(1)}" r="4" fill="#38bdf8" stroke="#0b0f17" stroke-width="1.5" />
+          <circle cx="${cx.toFixed(1)}" cy="${cyLo.toFixed(1)}" r="4" fill="#38bdf8" stroke="#09090b" stroke-width="1.5" />
           <text x="${cx.toFixed(1)}" y="${(cyLo + 13).toFixed(1)}" text-anchor="middle" fill="#7dd3fc" font-size="9.5" font-weight="700" font-family="Consolas, monospace">${Number(h.cutoff_lower).toFixed(1)}</text>`;
       }
       return `
         <circle cx="${cx.toFixed(1)}" cy="${cyMean.toFixed(1)}" r="3" fill="#94a3b8" />
-        <circle cx="${cx.toFixed(1)}" cy="${cyGp.toFixed(1)}" r="4.5" fill="#f59e0b" stroke="#0b0f17" stroke-width="1.5" />
+        <circle cx="${cx.toFixed(1)}" cy="${cyGp.toFixed(1)}" r="4.5" fill="#f59e0b" stroke="#09090b" stroke-width="1.5" />
         <text x="${cx.toFixed(1)}" y="${(cyGp - 9).toFixed(1)}" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="700" font-family="Consolas, monospace">${h.cutoff.toFixed(1)}</text>
         ${loHtml}
         <text x="${cx.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="#93a4be" font-size="10.5">T${h.round_number}</text>`;
@@ -2758,6 +2889,10 @@ function openPowerRankingStudio(mode = null) {
     const splitOpt = $("prLayoutSelect").querySelector('option[value="split"]');
     if (splitOpt) splitOpt.textContent = `Split by Current Tier (${tiers.join(" / ")})`;
   }
+  if ($("prSeriesHeaderInput")) {
+    $("prSeriesHeaderInput").value = "";
+    $("prSeriesHeaderInput").placeholder = `Auto (${activeSeriesName()})`;
+  }
   $("prTitleInput").value = "";
   $("prTitleInput").placeholder = `Auto (e.g. ${cls} POWER RANKINGS — FULL SEASON)`;
 
@@ -2818,6 +2953,7 @@ function getPowerRankingRenderOptions() {
     colorMode: $("prColorSelect").value || "manufacturer",
     layout: hasTiers ? $("prLayoutSelect").value : "ladder",
     showSubScores: $("prShowSubScores").checked,
+    customHeader: $("prSeriesHeaderInput") ? $("prSeriesHeaderInput").value.trim() : "",
     customTitle: $("prTitleInput").value.trim(),
     isSingleRace: scopeVal !== "all",
     fileSlug,
@@ -2989,6 +3125,9 @@ function bindEvents() {
   $("prLayoutSelect").addEventListener("change", renderPowerRankingPreview);
   $("prColorSelect").addEventListener("change", renderPowerRankingPreview);
   $("prShowSubScores").addEventListener("change", renderPowerRankingPreview);
+  if ($("prSeriesHeaderInput")) {
+    $("prSeriesHeaderInput").addEventListener("input", renderPowerRankingPreview);
+  }
   $("prTitleInput").addEventListener("input", renderPowerRankingPreview);
 
   $("btnSavePrPng").addEventListener("click", async () => {

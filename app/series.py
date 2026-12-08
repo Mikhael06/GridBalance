@@ -8,8 +8,55 @@ from typing import Any, Optional
 DEFAULT_SERIES_ID: str = "imsa"
 
 
-def _tier_style(idx: int, total: int) -> dict[str, str]:
-    """Return consistent visual styling metadata for a tier index (0 = highest)."""
+def _tier_style(idx: int, total: int, series_id: str = "imsa") -> dict[str, str]:
+    """Return consistent visual styling metadata for a tier index (0 = highest) per series."""
+    sid = (series_id or "imsa").lower()
+    if sid == "gtwc" and total == 3:
+        if idx == 0:  # Pro -> Gold
+            return {
+                "role": "top",
+                "css_key": "pro",
+                "color": "#eab308",
+                "text_color": "#fde047",
+                "soft_bg": "rgba(234, 179, 8, 0.18)",
+                "border": "rgba(234, 179, 8, 0.52)",
+            }
+        if idx == 1:  # Pro-Am -> Silver
+            return {
+                "role": "mid",
+                "css_key": "mid",
+                "color": "#cbd5e1",
+                "text_color": "#f1f5f9",
+                "soft_bg": "rgba(203, 213, 225, 0.16)",
+                "border": "rgba(203, 213, 225, 0.48)",
+            }
+        return {  # Am -> Bronze
+            "role": "bottom",
+            "css_key": "gtd",
+            "color": "#cd7f32",
+            "text_color": "#f0b37e",
+            "soft_bg": "rgba(205, 127, 50, 0.20)",
+            "border": "rgba(205, 127, 50, 0.52)",
+        }
+    if sid == "wec":
+        if idx == 0:  # LMGT3 Pro -> Orange
+            return {
+                "role": "top",
+                "css_key": "pro",
+                "color": "#f97316",
+                "text_color": "#fdba74",
+                "soft_bg": "rgba(249, 115, 22, 0.18)",
+                "border": "rgba(249, 115, 22, 0.50)",
+            }
+        return {  # LMGT3 Am -> Green
+            "role": "bottom",
+            "css_key": "gtd",
+            "color": "#10b981",
+            "text_color": "#6ee7b7",
+            "soft_bg": "rgba(16, 185, 129, 0.16)",
+            "border": "rgba(16, 185, 129, 0.45)",
+        }
+    # Default / IMSA: Top (Red), Mid (Blue), Bottom (Green)
     if total == 3:
         if idx == 0:
             return {
@@ -75,11 +122,11 @@ class SeriesClassDef:
     def tier_count(self) -> int:
         return len(self.tiers)
 
-    def tier_meta(self) -> list[dict[str, Any]]:
+    def tier_meta(self, series_id: str = "imsa") -> list[dict[str, Any]]:
         total = len(self.tiers)
         out: list[dict[str, Any]] = []
         for idx, name in enumerate(self.tiers):
-            style = _tier_style(idx, total)
+            style = _tier_style(idx, total, series_id=series_id)
             out.append(
                 {
                     "index": idx,
@@ -90,7 +137,7 @@ class SeriesClassDef:
             )
         return out
 
-    def to_dict(self) -> dict[str, Any]:
+    def to_dict(self, series_id: str = "imsa") -> dict[str, Any]:
         return {
             "id": self.id,
             "display_name": self.display_name,
@@ -98,7 +145,7 @@ class SeriesClassDef:
             "tiers": list(self.tiers),
             "tier_count": self.tier_count,
             "has_benchmark": self.has_benchmark,
-            "tier_meta": self.tier_meta(),
+            "tier_meta": self.tier_meta(series_id=series_id),
             "accent": self.accent,
             "has_preseason": self.has_preseason,
         }
@@ -144,12 +191,12 @@ class SeriesDef:
             "table_prefix": self.table_prefix,
             "accent": self.accent,
             "default_class": self.default_class,
-            "classes": [c.to_dict() for c in self.classes],
+            "classes": [c.to_dict(series_id=self.id) for c in self.classes],
             "class_ids": list(self.class_ids()),
             "allowed_import_classes": list(self.allowed_import_classes),
             "preseason_class_id": ps_cls.id,
             "preseason_tiers": list(ps_cls.tiers),
-            "preseason_tier_meta": ps_cls.tier_meta(),
+            "preseason_tier_meta": ps_cls.tier_meta(series_id=self.id),
         }
 
 
@@ -186,7 +233,7 @@ SERIES_REGISTRY: dict[str, SeriesDef] = {
                 display_name="GTP",
                 short_label="GTP",
                 tiers=(),
-                accent="#f97316",
+                accent="#f8fafc",
                 has_preseason=False,
             ),
         ),
@@ -198,7 +245,7 @@ SERIES_REGISTRY: dict[str, SeriesDef] = {
         short_name="WEC",
         full_title="World Endurance Championship",
         table_prefix="wec",
-        accent="#3b82f6",
+        accent="#f97316",
         default_class="GT3",
         classes=(
             SeriesClassDef(
@@ -206,7 +253,7 @@ SERIES_REGISTRY: dict[str, SeriesDef] = {
                 display_name="GT3",
                 short_label="LMGT3 Pro / LMGT3 Am",
                 tiers=("LMGT3 Pro", "LMGT3 Am"),
-                accent="#10b981",
+                accent="#f97316",
                 has_preseason=True,
             ),
             SeriesClassDef(
@@ -214,7 +261,7 @@ SERIES_REGISTRY: dict[str, SeriesDef] = {
                 display_name="GTP",
                 short_label="GTP / Hypercar",
                 tiers=(),
-                accent="#f97316",
+                accent="#ef4444",
                 has_preseason=False,
             ),
         ),
@@ -226,7 +273,7 @@ SERIES_REGISTRY: dict[str, SeriesDef] = {
         short_name="GTWC",
         full_title="GT World Challenge",
         table_prefix="gtwc",
-        accent="#a855f7",
+        accent="#eab308",
         default_class="GT3",
         classes=(
             SeriesClassDef(
@@ -234,7 +281,7 @@ SERIES_REGISTRY: dict[str, SeriesDef] = {
                 display_name="GT3",
                 short_label="Pro / Pro-Am / Am",
                 tiers=("Pro", "Pro-Am", "Am"),
-                accent="#ef4444",
+                accent="#eab308",
                 has_preseason=True,
             ),
         ),

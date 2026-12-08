@@ -4,25 +4,35 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GridBalance — Standings Viewer</title>
+  <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAABrmSURBVHhe7VxJkxzHeeWRHIAz3VW9VVZVD0hiJQliehuAi8BNIZGigwf6qiClo3SRLEpyhCN88VE6WXaEJR0csgiS4Causv6BaRPgJkqWZFk+SZQIYiEGg4UAB8/xvqyszspaunsGAKkQe+JFTWVlVmW+l9+XX2YtV0VR9Ls4jo9FUZRBGIaZrYuy9Gnhlrf3i67N/90yRXmKtpMwa36Td1J+N09B/t9dFcfxqW63iziOU0zad4+5x4vSqjBLXjv/LOVMnSbVzT7u/u/mLcpTlq+oTBRFK1dRCSZGUSQH7e16UVbeVKAo3U2rgn2eSWWLjhelVWHW/NOA5wzD8OhVNIsyYi41rsQ1yvBxXrsIH4sAf+mwOU4FMC7ocghQdt6itL8ElAhQbQHmWNVxN60qfSOoqsefG1IB4rhaAJPZVa8s/7SClR2/Eqiq3yRMU27aPBkLcDO4mCbPenE5z30lUFb/snRzLDMGuBnWizgOEcf59CJspCeuF8XXq7ZKU0/3eFU7eayKi5wAukBxBaaFuWgUKUQRt4SdxzQ0i3y+K4cxsYYsXe84PZ6He44iaPJnEMCQMzsMqbyYQtwNEMcB4q6SfUNumLm4qZzOU1bJK4FxTzV1ccD2GFjp7nnGMG3TKOtclgDqmCagWoAq62BvCeIIm+MAm+JAtikihc2xku2miPvmmJK8fqzQTSzQPW8ZquoyNeIIoRcg3NRBtCnQmOP/1n4BJH+H5LruKEt8lQBsa7fLrdICcMfNlC2Qj4Ls440oxOfD6/Hj9s345/YufM9GS+MfuZW0GwX/1NqFHzRvwgPBdSJGt6SyZdecFm7ddVoENddGdP91iH/YQ/CDPVDfX4L6F24TMO0HSwi/vwfh97ldQvjDJWx5ci+2/NVORE1bhDzxmvxiS+GxVACGoXonn9FuhP2/DaYFUYRuGOLFzi2Atw/wl4FGAn8EeKPxvqQt67T6Mo77I3wh2IK5uIOumHe1EC5ccl3kBIhjqGvaCO9bRPuDW7GA27CAWzGPfSlqYPo+Af+v47YE+xG+MkS0GCEKxtfW3Om6u7DrmOXREcCt+CygC2pHIWqRwr+2bgT8vTjjD7DaGGA12Z5qJtsETF/xB7jYGOF4Y4j7g0URQftY04D8tTYE+l2S/7nrhPx5jLCwNtC42Mf8RW6HmF8bYX5tiIWPhli4MMTCxRE83I7OgVsQzncQtQyxprOwrnbgMbkT6Y4xpQuqQhgmlYkitKIItSjAgfbNgLcXp/0x4S4oALcrDS3CCYrQ6SYi5HtRFUwdqsAGh9d0EH12C4ITmvz5CwMsfNTXWOOW+0PMXxhi/vwAC+cHmGca9qFzYA/CBU1+mJI+FsIWw712EVIL2KgANowI9SjAj1oUYTklugirzWEqwpo/xHFviM+3aQmBjAnjho2jqSJMEkDIn+sgvLeL4Bhdywi18wPULvSxcKEnW42hQHo9//9ogDpuRfux3Rb5POfYSsdtZ+hqXGi+Di4yg/ClNHUtQohaGODHrd0iQpUlGJykCN4QR70BPtfuSoQ0rQBVMORH9ywiOEqfPkL9wwHqKek2hqif16hd0OSL21kILPLHPb6M7MnjUkaA8TxgUsHJSCrGMSGO4EUK/0YR6stY9fo50l2IO/KHOOoP8NlCd+RerxpxN0Y0FyC825A/1OQnJNfP91PUmG5wfgAPe9GRnq/Jt9toRz2zuJ20XrYA9v2AMgGK0t007rfbLXiel56LInBg/lHzJqA+EhFIsku62dIKTjb6uOgNccQb4B6xBEZHtgjlPc+tj5B/1yKC9/eOyf9wAC8luw8vgaSfG8A7P4CPvQge242oZrudSNrWbretqMaAYeVsHYR5J64FzSKK7/t48MEHBZs2bdL3RpPoiGPCEzIm7MUpf2wJJPwDv4+TBP+39i/WB3jP6+PuTozNXVeE6rrIJIsTpru2QB3ZizpIdm/cw1Mh+vDO9eGf41aT32DPP3BTJtohrrnmGjz00EMCtjV7ffZo1kt7kkxdSurI/YkCFKEs7+bNm/HVr34VKysruPPOO6XCIiDHhDhEPQxwsDl2RyvemPiTjaHACPCBP8BJT7ujP/p97KcImYGZ1yyuh4SaHHD3x9LzPQzhfbgkRNfPDlDnlmQbnB2gwe2Hmnz1+G6ESc837b366qtx7733YnV1FV/5ylekg7mcGGvI1acEqQDGBbkZZsW1116LRx55BPwdPXo0J0IzjuBThMZuoLaM1VpPWwPJboy0AEL+ECe9IVa8oQjECdsfvIEjQv76EgmZnn/nItR7y5p86d1JD09Jpxh92ZL8RkI+3U5YGw+4rDvbcM899+DEiRPSti9+8YvS2dzrz4pCAaYRoiwPBfjSl74kleTv2LFjuOuuu7IiRCF8pXDQ3wPU9uKU19OuyCf5utd/4I9EgJN17vfwgdfDRW+AP3i2JeSvT3B5IbxzEdGRvfAxgn+W7sUi/txA9iXdJf/xm5MBV7swQ/7dd9+N48ePp+16+OGHL58AG4EtwMWLF1MRcpYQhfCUwtPNW8QdrdR72hX5JF9bgfzv9XHC68uWIjBEfdcb4I5OrENU+/rs+XMdqP1dhEL+MCF5THYhPuyjiWWoA9mez3OyznQ7hnzTpssugPv/JOsw6ayUbQG2CDlLiCmEwrOJO1rxliQKEviMlOiKKIAWQlsCB+YRfk9LaMeoW6EfyVP3LCI8sqzJP1NAtotzJH8fApJver60R5PPOtvkm/bQzbKzlfFQte/yGcdxXoCqQlXHXBdkVzo/JsRocUxQHTzr35KI0BPyTZTEAVnEEIvQx2RMqA/wu3oPO5WedUuvvTGC+uMIjbTnZ4m29xtn6Hr6esA9aMX5jtthx3HbUSVAESdF6TYKLcBF0Qndk3K/TIAyEViG7qgZKjzf4CoqfT+J1sQbtyT7npk39CWCWvUG+EynC49W4IdQn4nRvjCEf94mW0c32g0N4J8ZoEEwHcsISH49kGVle8C1fb7bhrEAm63FtzxnRbA5nEkA9yRleasEsN0RRWBYZ8o1Y4oQ4DmKUF/W7ibp8XpM0KAgTDvj9XHc6+PWIEaDJFCA2yK0TvcdAbQIJD7F2QGa0vNv0eQ70U5Rzy8TQC+PjNf7y3gpw7oEMAXdNMIdhIvAHy1h//79qQgcExoUQQV4ie6ori2BhOuwdAwKcFoEGFgCBAhuDUUAzxGAPV56/unECizyw6ZKVjUjqQtDTdPz19bWBG7d+Xv44UeweTNdkFmjMhzYyxJjyyjja10C5POZi6mcAEWNsEVwoyPeVWsrhZfFEkYS+Wg3pJEK4Pdx3DcCBIh8lQgwgH/BEYDuhgMyQfKfSKIdcTt65kryXbdj6m7XfyzAw9YYYIhWeiXUIHFPeb7GPKYCuDPhykKMtUlUMhnixYwp0iy//OUvp42oQpEIvIYWIcCLjI4Sd6RdUiJAY4Azfh/HfLqgLnwZAxSC2xIBuI7j9H75n9HOwd1QDvnXJOSXuR0X/LGTaRdk8UM+2gFiZW7au9aRJd6CFsA80+4WyBaKoGKFXVGIm8IIftfcx9Vqs1dwlmh+buVduCKY61EEcUfJmEBL4Jhg1ohWCwTo3KrEBTW4lmMG28TnS7TzzGS349bPhfmxjZkoiBx4HXR3xYh3RIhUnsM8lwWDsI3iAhwwFfaHXbza6mGPClHjoxqJ0kopdDodPPnkk1M1yDSqaJ7AMaEdKrxiW0IiAF3QUb+PfR0tQOyHCG5LBOCs1pDPcJPRztO7EXm65zPUNOSL20mWF1iXInfp1vXAgQPSRrY1JX8hgLpZYfHwXll/ihpmqSQ7DhQh54KqBOA+BeirCOf9ZfyywVg8xEIyK+VFW60W5ufn8eTBg2mPcRviwoiQcUe0sEiJO3rBpwgmRLUECLoiFKOg4PasALrnL0M9xZ7fQdgYz3CLfP4kGPI52WQbpY4keaGDcEeE4L/1HKTTCxBT6EyENObW5TQngJvBFaAVKwxUhD819CLZm35fJkQ1+r2kLCu4sLCAp556aiYRTHQ0NzeXLjMYd/Qyly08bQmnvV5eALqgVQrAAbenyX/mZnnux47zzaqmWVjjte2ev4aLWOP/zuD7+OOPS8di21gvEXMhQLgjROedobi51rEeOktZAfQKaZZDh9fJUZBd0Ajwnj+QcBDeEG+3etgRhFiQCCDJ12yJnzQiuIS7EYYrgu2OfLojFeCVJDpa9Xo44vewlwIkEzEK0DzVg3+e5I+gDt6c+Hy35+eXFzL1SAQwafw99thjac/X5IdyryDYTvJpaSM01gZoHe8hWFLa1VkCuHzaIswUhjKPcUEUgBMiDpAU4Q2/h+0iwviZykajISI8/fTT0pCiHucKwt/777+PO+64IytCpNDiwJxYwvuNvACN1R48jBA8TfI7Qn7W59+Vi3aK6mLA3xNPPCFtsHt+eG2AcHuI9s85rxihwSjro4FYgCtA2Ux5JgFsk+GslQL8iQLIcrERYRlvNnrYpSKxBPpwlm02m+KOnnnmmUIBxNwLGn7kyJFUBKlHGGoRwgD/3rpFHuwSF2QEuD1Ek+Q/d5O1vJCNdk6cSCZZBdd0wR+DiZzbuTaA2h6h83P6/GW9rkRc6KN5fAmdKQSw+ZxKAFNICDUCNAY4Wx+v2ZzwByLCW40+tgdaBOOOikSYhCIRTHQUqABPNHfj7mBRC9AIoT7bRfTEzQibHHDzoWbG5xdcz3aJ/B08eDBHfnhtB2p7iOAX9PkknzPsvoYI0EPQowDjuVGRADanlQLYSmUECCnAEGd418qaqXKSJJbg95MxYeyOjAjPPvusNHAaIYwIt99+e8YdcQU0VArXh0mv5PaGWNKitvbRhnx7Pb9o3LEFMNekyzTkC0m81zCvyTcDbhrqcv1JLGCA5vE+Oj2FuEQAl+NUADcKqhQgogXEeK8xxFlvlC6UrQi4dj+UG+9vNXvYVWIJzz333FQCGELee+89sQSJjpJ6BFEIlViF1JeTn2D8CHxRz6+C+bGDsI5CfhTrnj9Pt6OEfN/0/IR8z9x3+GiAJqOgXoioGSQDcLJaUMBtRoAyCyiCKwCJ5+1EbnlvVwsxBPx9eIsDc8eOjsaW8JOf/GQqYgw5tjsqqivvB5un49Yb57Nj1Go1qaOcMxlwTbRD8qXHu7AEaMsYkBXAravB+gSIQwxCCjDCOQrg8X4uhUjW6ymERzG0Jbzh9bGTIrAyyUUZHVGE559/vpCgIjdhi2BbArFe8m23U0a+2sFopy/RlSY8cTs2aA0U4CjnAe4YkOfQYKILKgItYBTG8hSDFoAwTzCw94+0ADI+aBHe9nu4sRNh3rEENtgWwRBSJIAJUYtEsMnnkoYdapb5fZt8WmOGfPH5mvxAer4hPwsvgVgAx4DTfQRDhahBCygffA2mFoDHDDpxhMUwxH+0luQRdONyTpF4CxREtvJugBZhRycUEcw5jQgvvPBCZW+1CbRFSAfm5GYKlzLcOL8INvm8tiFfOKDLmFe65/9CzyuKSE/JFwvgUvcQnUN7EC4qREG177c5nUoAU8D8z3h8u4rwWnNJXrY41cgLkAphifCml4wJ1rIF3ZFrCZNgRGB0REsgpiXfPseLL76Ier0udWC79AyXywsR2u/05Gm6sl4v5Js5AIZovbUEtUPfHDKTvypkBJhlDJDC8g6Awg0qwqHEElziXaQi+Es6RLVecjMikBAhkH8FpLkEUoR+v4/hcChLGLOQ/9JLL8lznqbnC/kccHey5499vtvjNXrwz/YS8kfovN1DSPL5+PoU5Kc8rlcAKUwR4hBbVYhDjSV5LUl6u3E9yVZgpel5wpK4I5kxW2MCCUlFsAizJ072//y9++67ePfdP+TKlMEmn8Jn3M7OCO1fareTJ91xO5x80e283ZcFOS7MzUK+bvcGBJATRJH05G1BiMNNLkdwTMj2/FXbCkx0VNfuiNGRHpi1ORpLmDgmOIRW5bXB38svvyxuxzxcq92OQrgryvh8m+hCATBC8+c9mZyth3zhb6MCyEkoQjImvGG5IyE+iYYId18GZq+vB2a6o2TtyBUBF8fkyuBZENGMwWPZ4/aAa8i3fX4k0Q59vibVXx2T7gqQjgUYoZ32fLUu8oW7WQZhU8BNk3QZE0LsUGNLsHs+/1+1yE9FqC3jTW8JOwMdonLBjefLjQkV4WQVTBn+fvrTn6bkpz5fyI+F/LrldkoHXSF/KOSz58cbIF94m9YCeKzquOQRdxRgm1I6OpL3ACw3VCCAjAn1ZbztD9JlC3O9aUPUSeDvZz/7mbgc3fPHPj/cqclnj3bJzxGf9PzWW9rtFJE/6T01F5dUAMknA7MW4XAigrGEdFAuEEKPCUtJiGpub+bHhCohilY4Tc/necYDrnYbQv4vdI/2T/cyhLvkc7VT3M5bPbkPoN3OZD7KYPhMBShzQXZGs+8ey5URERS2hbQEuqN9ennCiGB6P5ey64OMJbzhLYklmNubPB+Jo+soio6qYHp+lnzOcBVCcTt8B4wDbs/p8T29wHZG/5/6/Dc1+dLzS94onYWvSyZAUbku35CkJYQhDlEEM08o6P2uCO80eriJN3WstSMTok47WePvlVdekXLuDDfa2ZWFNTfUTEU405N7yumaj5CvfX5UK+75RbyUHXPLlbogd99F9XGSRxEUtochXk8GZpf0HOoDEYGrqIyO6ulHPLQIxK9+9atKEfj79a9/LY+OZMjnoyNyJ8vx+at9eESJz2+/OUhCzbzPn56P4uOpAGUWsFGYGfPWMNTuyN+XI912S6t1DTMm7Fb6EXaeiwMcx4NXX321UAA73GQe5jWDotyY3x2j9c4SFuCQ7ZCfgtHOm0sIt1E8kj/5NqObNgmFAnDrnsykuenTwIwJN4QK/9UYW4JYgUFNb1drBC2BIuzDtzo7MBdxZVELQF9+6NChiQK89tprkjcVYC6A+rtd8mxo3RlwC6MeRjuv9xBus6OdyY8bumluPjd/KkCRCyoq4KZPC8506U62SnTER1n4MgZ7/5h4LcgQq7WR7HOO8I3Odvm+EM8xSQDbBTEP86ZPr80F6PztNnhYzpBeO91H/cwgQ36dPf+NHtRWhag2fqrCfeJ5Eqo4ywlgLKCs0KT0qmPpfhTLwMwx4T+bPVzwli23M0oF0NACfK29bUMCpHH5pgCdb5cIYJFf+6iPFpeUt0eIa6F+y76kXbn2OR6k6Jh7nKgUwM3sntA9XgS38nPdAPcFi/jQX8bp+ginaiOssNeT+Np4n29Qfr29Tb6yxbIzCXA4EUCeVI4Rb1Jof3u7zHaNCyLxC9b/Nb7GenGEzgOLiOf4ebLyNrjtm/R/0b5BpQsqOoG7tcu5J3fPx1loPY7wObWIs/4Ip+tDrNSIEU5ZYnBLAWgB/JKW3ByfUQBGQGMLoADb5FMFJL0Q53rw1gYI7ltEXHfrneWkKK0ovey4zVGlAJcD9TjE/cEWnBMLoLvRhLvQFrA1ZwEcYKcRoNHUFiDXnQssAZby5NsC0ALo+wvqfqmRCnC5wtAiiADqOnmi4jSjHn62oEZrWMZpGYA1GIp+vUMB1jEGHD6cuKDxGPCpAAmMBZz1hjjN5QhvIG7IEJ9aAAVob8WmxAIY0VQJYIehuShIBNiKhSoXdLaHOgX4wqKOfgrqfikxkwuyfZZ7bFbUIyWDsIwBMvs1g++y+P+V2jJO1ZdFgL+ZQYCsBRQLUDkGGAEeuDQClHHljgVTC+CmTUKZYHy7/b5wC85wDJAZMMNPDsL8ZIEJQynAvqwAYYhms4HDh6cXwA5DW9++ATUM8sQXCGBcUFH9p0FVuXUJUIaqMmXHKMDnwy3jKEjWhfREjFhN5gNcRf2GzAOyg/Dhw4fXKcAULuijRID6xi1gGmxYgPVABFCLOJO4oPHCnJkN630uWXyDFpA8PTHdIKzvfqVR0MwC9PU8YB0uaFb+jIe44gLw1uUDaotMxDj5MksS8oijdY+AyxUiwJQTsbW1vADjMUCh9S0KUO2Cauih8+ClFaAs3Ry74gLwrcbbVRcrjRHW5MU7I4JtDXyGaDYBsi7osCNAIAKUjgGrPcyjh+aHy1CfWZQXPtx6rweml7vp9rErLgDBLyk+2Oni98n7BNLzzV0yc3OGAnSyg7AtQNkN+lSAZClCrkkL+KYtgDUXEPL78P80gHroekReUmYGFHFXlOYiFcBeC3IzmYw23ONFqM4XyyLbIIjwOu8d8xnThHhjEcYC3Jnw1BaQhKFS54wLIvlGAN4fGKL19gBqyK/q6knfdG3I8uKWqSprl5s4EXMv4KLoeFGaC/M80aJSeKF1k7zzxfcLzAsf3F+vAIyURIBQf44g3kwBtokA86t7hPz5sz35em7rxVsQbcnf8ZpU/ypMKmuLtGEBijBtforAV1DrKsD32jvkQd/T/ggfNIwAejWU+WYVwCzGSV02K7S/SQGGWDi1B/Pn+eDtCJ3v8YU+PlCbv904bRtM3mnz2+SnAlzpMcAFH3nfHHXwaGcrzjZGOC8P8i4XLsZNI8Ch18cCyDU4E35UrwVtXluSb0YHj26XRbq4k6/PleJiwwKYBqYNnQEsY8qxh/N9r6ujDh5qb8EfeevS34uvyWLcdALYT8Edfp1RUDMbBT26Vb6W7h8ZIvjr6xFe3an8qMY0KGt3WbqLDQtwOcB7wHuDCL9t9fD3nfFMmGTy6TY+8TDp95v/+Q18ay2I94Q7/7AL7f9bRri8KD3fve6smJbkKnwiBSD4nGhPxbg33CJfYWcaG8w3F7/73e/Km4x857gIPPad73xHvu+cCsB3tu6/AdGoKw/jan+/cQKnRZlYn1gB6JLkY37We8YGfLmPnw12wW85mP+ZJ3NOEk4RrE8XfFywB+ypBag69knCpaznpTyXgXvOqQX4c8GfWxsumwC2mV0JXMprredc6yljyl0SAcoGmTLMmv9ywg6HizDrsaK0KlQKUHUyc6wqT9Fx02A3vSz/tMfWg6p6mONFaVVtmCW90gLczC7c40UXuFTHy9KrYMoUla261jQoKz9tmkGlAOtF1QWrUFaurLGTMKnMpONXApdFgE8xPT4V4GPGpwJ8zPhUgI8ZnxgBPs5rXwqsp/4skwoQRdEpk+CezE6f9vgklJU3+276NJi1zEbyl9XTzePmc/Pzg+lRFK3QAv6Xn9ClGtNCKZVL+6Ri1rZdKST1+u3/A5/B6PlKXQoeAAAAAElFTkSuQmCC" />
   <style>
     :root {
-      --bg: #0b0f17;
-      --bg-card: #141c2c;
-      --bg-input: #0e1420;
-      --border: #233046;
-      --border-strong: #324461;
-      --text: #e6edf7;
-      --text-muted: #93a4be;
-      --text-dim: #647692;
+      --bg: #09090b;
+      --bg-card: #161619;
+      --bg-input: #0e0e10;
+      --border: #27272a;
+      --border-strong: #3f3f46;
+      --text: #f4f4f5;
+      --text-muted: #a1a1aa;
+      --text-dim: #71717a;
       --pro: #ef4444;
       --pro-soft: rgba(239, 68, 68, 0.16);
-      --pro-border: rgba(239, 68, 68, 0.45);
+      --pro-border: rgba(239, 68, 68, 0.48);
+      --pro-text: #fca5a5;
+      --pro-val: #f87171;
       --mid: #3b82f6;
       --mid-soft: rgba(59, 130, 246, 0.16);
-      --mid-border: rgba(59, 130, 246, 0.45);
+      --mid-border: rgba(59, 130, 246, 0.48);
+      --mid-text: #93c5fd;
+      --mid-val: #60a5fa;
       --gtd: #10b981;
-      --gtd-soft: rgba(16, 185, 129, 0.15);
-      --gtd-border: rgba(16, 185, 129, 0.42);
+      --gtd-soft: rgba(16, 185, 129, 0.16);
+      --gtd-border: rgba(16, 185, 129, 0.45);
+      --gtd-text: #6ee7b7;
+      --gtd-val: #34d399;
+      --unassigned-bg: rgba(161, 161, 170, 0.12);
+      --unassigned-border: var(--border);
+      --unassigned-text: var(--text-muted);
       --amber: #f59e0b;
       --amber-soft: rgba(245, 158, 11, 0.15);
       --amber-border: rgba(245, 158, 11, 0.45);
@@ -35,6 +45,38 @@
       --radius-sm: 6px;
       --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
       --font-mono: "Cascadia Code", "Consolas", "JetBrains Mono", monospace;
+    }
+    body.series-wec {
+      --pro: #f97316;
+      --pro-soft: rgba(249, 115, 22, 0.18);
+      --pro-border: rgba(249, 115, 22, 0.50);
+      --pro-text: #fdba74;
+      --pro-val: #fb923c;
+      --gtd: #10b981;
+      --gtd-soft: rgba(16, 185, 129, 0.16);
+      --gtd-border: rgba(16, 185, 129, 0.46);
+      --gtd-text: #6ee7b7;
+      --gtd-val: #34d399;
+    }
+    body.series-gtwc {
+      --pro: #eab308;
+      --pro-soft: rgba(234, 179, 8, 0.18);
+      --pro-border: rgba(234, 179, 8, 0.55);
+      --pro-text: #fde047;
+      --pro-val: #facc15;
+      --mid: #cbd5e1;
+      --mid-soft: rgba(203, 213, 225, 0.16);
+      --mid-border: rgba(203, 213, 225, 0.50);
+      --mid-text: #f1f5f9;
+      --mid-val: #e2e8f0;
+      --gtd: #cd7f32;
+      --gtd-soft: rgba(205, 127, 50, 0.20);
+      --gtd-border: rgba(205, 127, 50, 0.55);
+      --gtd-text: #f0b37e;
+      --gtd-val: #e09b5e;
+      --unassigned-bg: rgba(239, 68, 68, 0.18);
+      --unassigned-border: rgba(239, 68, 68, 0.55);
+      --unassigned-text: #fca5a5;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -63,7 +105,7 @@
 
     /* Header */
     .viewer-header {
-      background: linear-gradient(180deg, #131b2b 0%, #0f1623 100%);
+      background: linear-gradient(180deg, #16161a 0%, #101012 100%);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 14px 18px;
@@ -74,6 +116,16 @@
       flex-wrap: wrap;
     }
     .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      display: block;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      flex-shrink: 0;
+    }
     .brand-emblem {
       width: 36px;
       height: 36px;
@@ -86,17 +138,18 @@
       font-weight: 800;
       letter-spacing: 0.04em;
       color: #ffffff;
-      background: linear-gradient(135deg, #ef4444 0%, #f97316 100%);
-      box-shadow: 0 2px 10px rgba(239, 68, 68, 0.35);
+      background: linear-gradient(135deg, #ef4444 0%, #10b981 100%);
+      box-shadow: 0 2px 10px rgba(239, 68, 68, 0.28);
       flex-shrink: 0;
     }
     .brand-emblem.series-wec {
-      background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
-      box-shadow: 0 2px 10px rgba(14, 165, 233, 0.35);
+      background: linear-gradient(135deg, #f97316 0%, #10b981 100%);
+      box-shadow: 0 2px 10px rgba(249, 115, 22, 0.30);
     }
     .brand-emblem.series-gtwc {
-      background: linear-gradient(135deg, #a855f7 0%, #6366f1 100%);
-      box-shadow: 0 2px 10px rgba(168, 85, 247, 0.35);
+      background: linear-gradient(135deg, #eab308 0%, #cd7f32 100%);
+      color: #18181b;
+      box-shadow: 0 2px 10px rgba(234, 179, 8, 0.32);
     }
     .brand-text h1 { font-size: 16px; font-weight: 700; color: #f8fafc; }
     .brand-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
@@ -118,9 +171,9 @@
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-primary:hover { background: #2563eb; }
     .btn-ghost { background: transparent; color: var(--text-muted); border-color: var(--border); }
-    .btn-ghost:hover { color: var(--text); background: #1a2335; border-color: var(--border-strong); }
-    .btn-secondary { background: #1c273d; color: var(--text); border-color: var(--border-strong); }
-    .btn-secondary:hover { background: #24334f; }
+    .btn-ghost:hover { color: var(--text); background: #202025; border-color: var(--border-strong); }
+    .btn-secondary { background: #232328; color: var(--text); border-color: var(--border-strong); }
+    .btn-secondary:hover { background: #2e2e35; }
     .btn-amber { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: var(--amber-border); }
     .btn-amber:hover { background: rgba(245, 158, 11, 0.28); color: #fff; }
     .btn-sm { padding: 5px 10px; font-size: 12px; }
@@ -155,10 +208,13 @@
     .pr-controls-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; align-items: end; }
     .class-tabs { display: inline-flex; align-items: center; gap: 3px; padding: 3px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 7px; }
     .class-tab-btn { border: none; background: transparent; color: var(--text-muted); font-family: inherit; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 5px; cursor: pointer; }
-    .class-tab-btn.active { background: #1f2e47; color: #f8fafc; box-shadow: inset 0 0 0 1px var(--border-strong); }
+    .class-tab-btn.active { background: #27272d; color: #f4f4f5; box-shadow: inset 0 0 0 1px var(--border-strong); }
     .class-tab-btn.cls-gt3.active { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
     .class-tab-btn.cls-lmp2.active { background: rgba(37, 99, 235, 0.26); color: #93c5fd; }
-    .class-tab-btn.cls-gtp.active { background: rgba(249, 115, 22, 0.24); color: #fdba74; }
+    .class-tab-btn.cls-gtp.active { background: #f4f4f5; color: #09090b; }
+    body.series-wec .class-tab-btn.cls-gt3.active { background: linear-gradient(135deg, rgba(16, 185, 129, 0.26), rgba(249, 115, 22, 0.28)); color: #fdba74; }
+    body.series-wec .class-tab-btn.cls-gtp.active { background: rgba(239, 68, 68, 0.24); color: #fca5a5; }
+    body.series-gtwc .class-tab-btn.cls-gt3.active { background: rgba(234, 179, 8, 0.22); color: #fde047; }
     .rack-mode .gt3-only { display: none !important; }
     .rack-mode .kpi-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .readonly-pill {
@@ -210,7 +266,7 @@
       border-radius: 99px;
       font-size: 11.5px;
       font-weight: 600;
-      background: #101725;
+      background: #121215;
       border: 1px solid var(--border-strong);
       color: #e2e8f0;
       cursor: pointer;
@@ -224,7 +280,7 @@
     .hist-check { width: 15px; height: 15px; cursor: pointer; accent-color: #3b82f6; }
     @media (max-width: 820px) { .pr-controls-grid { grid-template-columns: 1fr 1fr; } }
     .pr-preview-wrap {
-      background: #060911;
+      background: #070709;
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 12px;
@@ -243,7 +299,7 @@
       font-size: 11px;
       padding: 3px 8px;
       border-radius: 99px;
-      background: #101725;
+      background: #121215;
       border: 1px solid var(--border);
       color: var(--text-muted);
     }
@@ -275,9 +331,9 @@
     .kpi-neutral { border-top-color: #475569; }
     .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 4px; }
     .kpi-value { font-family: var(--font-mono); font-size: 22px; font-weight: 700; color: #f8fafc; }
-    .kpi-pro .kpi-value { color: #f87171; }
-    .kpi-mid .kpi-value { color: #60a5fa; }
-    .kpi-gtd .kpi-value { color: #34d399; }
+    .kpi-pro .kpi-value { color: var(--pro-val); }
+    .kpi-mid .kpi-value { color: var(--mid-val); }
+    .kpi-gtd .kpi-value { color: var(--gtd-val); }
     .kpi-amber .kpi-value { color: #fbbf24; }
     .kpi-sub { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
 
@@ -338,7 +394,7 @@
     .formula-bar {
       margin-top: 8px;
       padding: 7px 11px;
-      background: #0d1320;
+      background: #0f0f12;
       border: 1px solid var(--border);
       border-left: 3px solid var(--amber);
       border-radius: 5px;
@@ -382,16 +438,16 @@
       cursor: pointer;
     }
     .chip:hover { color: var(--text); border-color: var(--border-strong); }
-    .chip.active { background: #263653; color: #fff; border-color: #4b6593; }
-    .chip-pro.active { background: var(--pro-soft); color: #fca5a5; border-color: var(--pro-border); }
-    .chip-mid.active { background: var(--mid-soft); color: #93c5fd; border-color: var(--mid-border); }
-    .chip-gtd.active { background: var(--gtd-soft); color: #6ee7b7; border-color: var(--gtd-border); }
+    .chip.active { background: #2e2e35; color: #fff; border-color: #52525b; }
+    .chip-pro.active { background: var(--pro-soft); color: var(--pro-text); border-color: var(--pro-border); }
+    .chip-mid.active { background: var(--mid-soft); color: var(--mid-text); border-color: var(--mid-border); }
+    .chip-gtd.active { background: var(--gtd-soft); color: var(--gtd-text); border-color: var(--gtd-border); }
     .chip-amber.active { background: var(--amber-soft); color: #fcd34d; border-color: var(--amber-border); }
 
     .table-wrap { width: 100%; overflow-x: auto; }
     .data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     .data-table th {
-      background: #101725;
+      background: #121215;
       color: var(--text-muted);
       font-size: 11px;
       font-weight: 700;
@@ -405,8 +461,8 @@
     }
     .data-table th:hover { color: #f8fafc; }
     .data-table th.num, .data-table td.num { text-align: right; font-family: var(--font-mono); }
-    .data-table td { padding: 8px 10px; border-bottom: 1px solid #1b2538; vertical-align: middle; }
-    .data-table tbody tr:hover { background: #192438; }
+    .data-table td { padding: 8px 10px; border-bottom: 1px solid #222226; vertical-align: middle; }
+    .data-table tbody tr:hover { background: #1f1f24; }
     .data-table tbody tr.row-bubble { background: rgba(245, 158, 11, 0.06); }
     .data-table tbody tr.row-bubble:hover { background: rgba(245, 158, 11, 0.12); }
 
@@ -424,10 +480,10 @@
       letter-spacing: 0.04em;
       white-space: nowrap;
     }
-    .class-pro { background: var(--pro-soft); color: #fca5a5; border: 1px solid var(--pro-border); }
-    .class-mid { background: var(--mid-soft); color: #93c5fd; border: 1px solid var(--mid-border); }
-    .class-gtd { background: var(--gtd-soft); color: #6ee7b7; border: 1px solid var(--gtd-border); }
-    .class-unassigned { background: rgba(148, 163, 184, 0.12); color: var(--text-muted); border: 1px solid var(--border); }
+    .class-pro { background: var(--pro-soft); color: var(--pro-text); border: 1px solid var(--pro-border); }
+    .class-mid { background: var(--mid-soft); color: var(--mid-text); border: 1px solid var(--mid-border); }
+    .class-gtd { background: var(--gtd-soft); color: var(--gtd-text); border: 1px solid var(--gtd-border); }
+    .class-unassigned { background: var(--unassigned-bg); color: var(--unassigned-text); border: 1px solid var(--unassigned-border); }
 
     .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700; font-family: var(--font-mono); }
     .badge-up { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
@@ -438,7 +494,7 @@
     .score-cell { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 3px; }
     .score-main { font-size: 13.5px; font-weight: 700; color: #f8fafc; }
     .score-sub { font-size: 10.5px; color: var(--text-dim); }
-    .mini-bar { width: 64px; height: 4px; border-radius: 99px; background: #1f2b40; overflow: hidden; }
+    .mini-bar { width: 64px; height: 4px; border-radius: 99px; background: #27272a; overflow: hidden; }
     .mini-bar > span { display: block; height: 100%; border-radius: 99px; }
 
     .delta-pos { color: #f87171; }
@@ -448,7 +504,7 @@
     /* Empty / Upload Dropzone */
     .upload-empty {
       border: 2px dashed var(--border-strong);
-      background: #101725;
+      background: #121215;
       border-radius: var(--radius);
       padding: 46px 24px;
       text-align: center;
@@ -474,7 +530,7 @@
       width: 860px;
       max-width: 96vw;
       max-height: 90vh;
-      background: #131b2b;
+      background: #151518;
       border: 1px solid var(--border-strong);
       border-radius: 12px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
@@ -499,7 +555,7 @@
     .icon-btn:hover { background: #1d283d; color: var(--text); }
     .driver-kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 14px; }
     @media (max-width: 720px) { .driver-kpis { grid-template-columns: repeat(3, 1fr); } }
-    .driver-kpi { background: #0e1522; border: 1px solid var(--border); border-radius: 7px; padding: 9px 10px; }
+    .driver-kpi { background: #101013; border: 1px solid var(--border); border-radius: 7px; padding: 9px 10px; }
     .driver-kpi span { display: block; font-size: 10.5px; color: var(--text-dim); text-transform: uppercase; }
     .driver-kpi strong { font-family: var(--font-mono); font-size: 16px; color: #f8fafc; }
     .row-dropped { opacity: 0.55; }
@@ -515,7 +571,7 @@
     }
     .drop-overlay-card {
       border: 2px dashed var(--primary);
-      background: #131d31;
+      background: #16161a;
       padding: 36px 50px;
       border-radius: 14px;
       text-align: center;
@@ -534,7 +590,7 @@
   <div class="page-shell">
     <header class="viewer-header">
       <div class="brand">
-        <div class="brand-emblem" id="viewerBrandEmblem">GB</div>
+        <img src="data:image/png;base64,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" alt="GridBalance" class="brand-logo" />
         <div class="brand-text">
           <h1 id="viewerTitle">GridBalance</h1>
           <div class="brand-sub">
@@ -815,6 +871,10 @@
               <option value="manufacturer">Manufacturer Colors</option>
               <option value="class">Class Colors</option>
             </select>
+          </label>
+          <label class="field-label">
+            <span>Series Header Title (optional)</span>
+            <input type="text" id="webPrSeriesHeaderInput" class="text-input" placeholder="Auto (e.g. IMSA, WEC, GT World Challenge)" />
           </label>
           <label class="field-label">
             <span>Banner Title Override (optional)</span>
@@ -1246,79 +1306,199 @@
     return { drivers: ranked, effectiveWeights };
   }
 
-  function classTheme(cls, tiers) {
+  function classTheme(cls, tiers, seriesId = "imsa") {
+    const sid = String(seriesId || "imsa").toLowerCase();
     const c = String(cls || "").trim();
+    const cUpper = c.toUpperCase();
     const list = Array.isArray(tiers) ? tiers : [];
-    const idx = list.indexOf(c);
-    if (c === "GTD Pro" || c === "LMGT3 Pro" || c === "Pro" || (list.length >= 2 && idx === 0)) {
+    const idx = list.findIndex((t) => String(t).toUpperCase() === cUpper);
+
+    // Unassigned / Unclassified -> Red in GTWC, neutral gray elsewhere
+    if (!c || cUpper === "UNASSIGNED" || cUpper === "UNCLASSIFIED") {
+      if (sid === "gtwc") {
+        return {
+          label: "UNASSIGNED",
+          accent: "#ef4444",
+          pillBg: "#b91c1c",
+          badgeFg: "#ffffff",
+          bg: "rgba(239, 68, 68, 0.20)",
+          border: "rgba(239, 68, 68, 0.58)",
+          fg: "#fca5a5",
+        };
+      }
       return {
-        label: c.toUpperCase(),
+        label: "UNASSIGNED",
+        accent: "#71717a",
+        pillBg: "#3f3f46",
+        badgeFg: "#ffffff",
+        bg: "rgba(161, 161, 170, 0.14)",
+        border: "rgba(161, 161, 170, 0.35)",
+        fg: "#d4d4d8",
+      };
+    }
+
+    // Prototype / non-tiered classes
+    if (cUpper === "LMP2") {
+      return {
+        label: "LMP2",
+        accent: "#3b82f6",
+        pillBg: "#1d4ed8",
+        badgeFg: "#ffffff",
+        bg: "rgba(37, 99, 235, 0.20)",
+        border: "rgba(59, 130, 246, 0.58)",
+        fg: "#93c5fd",
+      };
+    }
+    if (cUpper === "GTP") {
+      if (sid === "wec") {
+        return {
+          label: "GTP",
+          accent: "#ef4444",
+          pillBg: "#dc2626",
+          badgeFg: "#ffffff",
+          bg: "rgba(239, 68, 68, 0.20)",
+          border: "rgba(239, 68, 68, 0.58)",
+          fg: "#fca5a5",
+        };
+      }
+      // IMSA GTP: White theme
+      return {
+        label: "GTP",
+        accent: "#f8fafc",
+        pillBg: "#18181b",
+        badgeFg: "#09090b",
+        bg: "rgba(248, 250, 252, 0.16)",
+        border: "rgba(248, 250, 252, 0.58)",
+        fg: "#ffffff",
+      };
+    }
+
+    // GTWC: Pro (Gold), Pro-Am (Silver), Am (Bronze)
+    if (sid === "gtwc") {
+      if (cUpper === "PRO" || (list.length >= 2 && idx === 0)) {
+        return {
+          label: cUpper,
+          accent: "#eab308",
+          pillBg: "#b45309",
+          badgeFg: "#18181b",
+          bg: "rgba(234, 179, 8, 0.20)",
+          border: "rgba(234, 179, 8, 0.58)",
+          fg: "#fde047",
+        };
+      }
+      if (cUpper === "PRO-AM" || (list.length === 3 && idx === 1)) {
+        return {
+          label: cUpper,
+          accent: "#cbd5e1",
+          pillBg: "#52525b",
+          badgeFg: "#09090b",
+          bg: "rgba(203, 213, 225, 0.18)",
+          border: "rgba(203, 213, 225, 0.52)",
+          fg: "#f1f5f9",
+        };
+      }
+      if (cUpper === "AM" || (list.length >= 2 && idx === list.length - 1)) {
+        return {
+          label: cUpper,
+          accent: "#cd7f32",
+          pillBg: "#8c4a19",
+          badgeFg: "#18181b",
+          bg: "rgba(205, 127, 50, 0.22)",
+          border: "rgba(205, 127, 50, 0.58)",
+          fg: "#f0b37e",
+        };
+      }
+      return {
+        label: cUpper || "GT3",
+        accent: "#eab308",
+        pillBg: "#b45309",
+        badgeFg: "#18181b",
+        bg: "rgba(234, 179, 8, 0.20)",
+        border: "rgba(234, 179, 8, 0.58)",
+        fg: "#fde047",
+      };
+    }
+
+    // WEC: LMGT3 Pro (Orange), LMGT3 Am (Green)
+    if (sid === "wec") {
+      if (cUpper === "LMGT3 PRO" || (list.length >= 2 && idx === 0)) {
+        return {
+          label: cUpper,
+          accent: "#f97316",
+          pillBg: "#ea580c",
+          badgeFg: "#ffffff",
+          bg: "rgba(249, 115, 22, 0.20)",
+          border: "rgba(249, 115, 22, 0.58)",
+          fg: "#fdba74",
+        };
+      }
+      return {
+        label: cUpper || "LMGT3 AM",
+        accent: "#10b981",
+        pillBg: "#059669",
+        badgeFg: "#ffffff",
+        bg: "rgba(16, 185, 129, 0.18)",
+        border: "rgba(16, 185, 129, 0.52)",
+        fg: "#6ee7b7",
+      };
+    }
+
+    // IMSA / default: GTD Pro (Red), GTD (Green)
+    if (cUpper === "GTD PRO" || cUpper === "PRO" || (list.length >= 2 && idx === 0)) {
+      return {
+        label: cUpper,
         accent: "#ef4444",
         pillBg: "#d91a21",
+        badgeFg: "#ffffff",
         bg: "rgba(239, 68, 68, 0.18)",
         border: "rgba(239, 68, 68, 0.55)",
         fg: "#fca5a5",
       };
     }
-    if (c === "Pro-Am" || (list.length === 3 && idx === 1)) {
+    if (cUpper === "PRO-AM" || (list.length === 3 && idx === 1)) {
       return {
-        label: c.toUpperCase(),
+        label: cUpper,
         accent: "#3b82f6",
         pillBg: "#1d4ed8",
+        badgeFg: "#ffffff",
         bg: "rgba(59, 130, 246, 0.18)",
         border: "rgba(59, 130, 246, 0.55)",
         fg: "#93c5fd",
       };
     }
-    if (c === "GTD" || c === "LMGT3 Am" || c === "Am" || (list.length >= 2 && idx === list.length - 1)) {
-      return {
-        label: c.toUpperCase(),
-        accent: "#10b981",
-        pillBg: "#058a5e",
-        bg: "rgba(16, 185, 129, 0.16)",
-        border: "rgba(16, 185, 129, 0.5)",
-        fg: "#6ee7b7",
-      };
-    }
-    if (c === "LMP2") {
-      return {
-        label: "LMP2",
-        accent: "#2563eb",
-        pillBg: "#0f5bd1",
-        bg: "rgba(37, 99, 235, 0.18)",
-        border: "rgba(59, 130, 246, 0.55)",
-        fg: "#93c5fd",
-      };
-    }
-    if (c === "GTP") {
-      return {
-        label: "GTP",
-        accent: "#f97316",
-        pillBg: "#d9480f",
-        bg: "rgba(249, 115, 22, 0.18)",
-        border: "rgba(249, 115, 22, 0.55)",
-        fg: "#fdba74",
-      };
-    }
     return {
-      label: "UNASSIGNED",
-      accent: "#64748b",
-      pillBg: "#475569",
-      bg: "rgba(148, 163, 184, 0.14)",
-      border: "rgba(148, 163, 184, 0.35)",
-      fg: "#cbd5e1",
+      label: cUpper || "GTD",
+      accent: "#10b981",
+      pillBg: "#058a5e",
+      badgeFg: "#ffffff",
+      bg: "rgba(16, 185, 129, 0.16)",
+      border: "rgba(16, 185, 129, 0.5)",
+      fg: "#6ee7b7",
     };
   }
 
-  function seriesGradientStops(seriesId) {
+  function seriesGradientStops(seriesId, seriesClass) {
     const sid = String(seriesId || "imsa").toLowerCase();
+    const cls = String(seriesClass || "GT3").toUpperCase();
+    if (sid === "imsa") {
+      if (cls === "GTP") {
+        return ["#ffffff", "#f4f4f5", "#e4e4e7", "#d4d4d8"];
+      }
+      if (cls === "LMP2") {
+        return ["#1e3a8a", "#1d4ed8", "#2563eb", "#172554"];
+      }
+      return ["#dc2626", "#991b1b", "#047857", "#065f46"];
+    }
     if (sid === "wec") {
-      return ["#0ea5e9", "#2563eb", "#1d4ed8", "#1e1b4b"];
+      if (cls === "GTP") {
+        return ["#ef4444", "#dc2626", "#b91c1c", "#7f1d1d"];
+      }
+      return ["#f97316", "#ea580c", "#15803d", "#065f46"];
     }
     if (sid === "gtwc") {
-      return ["#9333ea", "#c026d3", "#be123c", "#881337"];
+      return ["#ca8a04", "#92400e", "#52525b", "#18181b"];
     }
-    return ["#ff7400", "#fc4700", "#eb1704", "#dc0010"];
+    return ["#dc2626", "#991b1b", "#047857", "#065f46"];
   }
 
   function resolveTiers(ev, opts, seriesClass) {
@@ -1350,7 +1530,8 @@
     const ev = opts.evaluation;
     const isPre = opts.mode === "preseason";
     const seriesId = String(opts.seriesId || ev.series_id || "imsa").toLowerCase();
-    const seriesName = String(opts.seriesName || (seriesId === "wec" ? "WEC" : seriesId === "gtwc" ? "GT WORLD CHALLENGE" : "IMSA")).toUpperCase();
+    const defaultSeriesName = String(opts.seriesName || (seriesId === "wec" ? "WEC" : seriesId === "gtwc" ? "GT WORLD CHALLENGE" : "IMSA")).trim().toUpperCase();
+    const seriesName = String(opts.customHeader || "").trim().toUpperCase() || defaultSeriesName;
     const seriesClass = String(opts.seriesClass || ev.series_class || "GT3").toUpperCase();
     const tiers = resolveTiers(ev, opts, seriesClass);
     const hasTiers = tiers.length >= 2;
@@ -1459,7 +1640,8 @@
     ctx.scale(DPR, DPR);
 
     // ── 1. Series Gradient Background ────────────────────────────────────────
-    const stops = seriesGradientStops(seriesId);
+    const isWhiteTheme = seriesId === "imsa" && seriesClass === "GTP";
+    const stops = seriesGradientStops(seriesId, seriesClass);
     const bgGrad = ctx.createLinearGradient(0, 0, W, H * 0.72);
     bgGrad.addColorStop(0, stops[0]);
     bgGrad.addColorStop(0.42, stops[1]);
@@ -1469,7 +1651,7 @@
     ctx.fillRect(0, 0, W, H);
 
     const radGlow = ctx.createRadialGradient(160, 100, 20, 160, 100, 640);
-    radGlow.addColorStop(0, "rgba(255, 255, 255, 0.16)");
+    radGlow.addColorStop(0, isWhiteTheme ? "rgba(0, 0, 0, 0.04)" : "rgba(255, 255, 255, 0.16)");
     radGlow.addColorStop(1, "rgba(255, 255, 255, 0)");
     ctx.fillStyle = radGlow;
     ctx.fillRect(0, 0, W, H);
@@ -1479,15 +1661,21 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.font = "800 15px Consolas, monospace";
-    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.fillStyle = isWhiteTheme ? "rgba(24, 24, 27, 0.72)" : "rgba(255, 255, 255, 0.85)";
     ctx.fillText("GRIDBALANCE", W / 2, 46);
 
-    ctx.font = "italic 900 54px 'Segoe UI', 'Arial', sans-serif";
-    ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
-    ctx.shadowBlur = 12;
-    ctx.shadowOffsetY = 3;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(seriesName, W / 2, 104);
+    let headerFontSize = 54;
+    const maxHeaderW = W - outerPadX * 2;
+    ctx.font = `italic 900 ${headerFontSize}px 'Segoe UI', 'Arial', sans-serif`;
+    while (headerFontSize > 32 && ctx.measureText(seriesName).width > maxHeaderW) {
+      headerFontSize -= 2;
+      ctx.font = `italic 900 ${headerFontSize}px 'Segoe UI', 'Arial', sans-serif`;
+    }
+    ctx.shadowColor = isWhiteTheme ? "rgba(0, 0, 0, 0.08)" : "rgba(0, 0, 0, 0.35)";
+    ctx.shadowBlur = isWhiteTheme ? 4 : 12;
+    ctx.shadowOffsetY = isWhiteTheme ? 1 : 3;
+    ctx.fillStyle = isWhiteTheme ? "#09090b" : "#ffffff";
+    ctx.fillText(truncateText(ctx, seriesName, maxHeaderW), W / 2, 104);
 
     const customTitle = (opts.customTitle || "").trim();
     const scopeTitle = (opts.scopeTitle || "FULL SEASON").trim();
@@ -1498,29 +1686,34 @@
     ).toUpperCase();
 
     ctx.font = "italic 800 28px 'Segoe UI', 'Arial', sans-serif";
-    ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
+    ctx.fillStyle = isWhiteTheme ? "#27272a" : "rgba(255, 255, 255, 0.96)";
     ctx.fillText(truncateText(ctx, bannerText, W - outerPadX * 2), W / 2, 166);
     ctx.restore();
 
-    // ── 3. Solid Pitch-Black Rounded Container Card ──────────────────────────
+    // ── 3. Rounded Container Card (White for IMSA GTP, Carbon Black otherwise) ─
     const cardX = outerPadX;
     const cardY = headerH;
     const cardW = W - outerPadX * 2;
 
     ctx.save();
-    ctx.shadowColor = "rgba(0, 0, 0, 0.32)";
+    ctx.shadowColor = isWhiteTheme ? "rgba(0, 0, 0, 0.14)" : "rgba(0, 0, 0, 0.38)";
     ctx.shadowBlur = 24;
     ctx.shadowOffsetY = 8;
     roundRectPath(ctx, cardX, cardY, cardW, cardH, 28);
-    ctx.fillStyle = "#000000";
+    ctx.fillStyle = isWhiteTheme ? "#ffffff" : "#0b0b0d";
     ctx.fill();
+    if (isWhiteTheme) {
+      ctx.strokeStyle = "#d4d4d8";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
     ctx.restore();
 
     // ── 4. Render Class Sections & Full-Pill Driver Bars ─────────────────────
     function drawDriverRow(d, idx, colLeftX, colW, rowY, sec, compact) {
       const displayRank = idx + 1;
       const make = detectManufacturer(d.car_name, seriesClass, idx);
-      const clsTh = classTheme(hasTiers ? d.current_class : seriesClass, tiers);
+      const clsTh = classTheme(hasTiers ? d.current_class : seriesClass, tiers, seriesId);
       const pillColor = colorMode === "class" ? clsTh.pillBg : make.color;
       const ultraCompact = compact && colCount === 3;
 
@@ -1697,18 +1890,19 @@
         const colLeftX = cardX + cardPadX + colIdx * (colW + colGap);
         const headerLeftX = colLeftX + (showWeekMovement ? 24 : 0);
 
+        const secTh = classTheme(sec.title, tiers, seriesId);
         ctx.save();
         ctx.textBaseline = "middle";
         ctx.textAlign = "left";
         ctx.font = colCount === 3
           ? "italic 800 26px 'Segoe UI', 'Arial', sans-serif"
           : "italic 800 30px 'Segoe UI', 'Arial', sans-serif";
-        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = isWhiteTheme ? "#09090b" : secTh.fg;
         ctx.fillText(sec.title, headerLeftX + 2, startY + 18);
 
         ctx.textAlign = "right";
         ctx.font = "italic 800 13px 'Segoe UI', 'Arial', sans-serif";
-        ctx.fillStyle = "#f8fafc";
+        ctx.fillStyle = isWhiteTheme ? "#3f3f46" : "#f4f4f5";
         ctx.fillText("POWER SCORE", colLeftX + colW - 12, startY + 23);
         ctx.restore();
 
@@ -1731,11 +1925,12 @@
 
       if (unassignedSec) {
         const uStartY = startY + secHeadH + maxRows * (rowH + rowGap) - rowGap + secGap;
+        const uTh = classTheme("UNASSIGNED", tiers, seriesId);
         ctx.save();
         ctx.textBaseline = "middle";
         ctx.textAlign = "left";
         ctx.font = "italic 800 22px 'Segoe UI', 'Arial', sans-serif";
-        ctx.fillStyle = "#cbd5e1";
+        ctx.fillStyle = uTh.fg;
         ctx.fillText(unassignedSec.title, cardX + cardPadX + (showWeekMovement ? 24 : 2), uStartY + 18);
         ctx.restore();
 
@@ -1754,16 +1949,17 @@
 
       sections.forEach((sec) => {
         const headerLeftX = colLeftX + (showWeekMovement ? 26 : 0);
+        const secTh = classTheme(sec.title, tiers, seriesId);
         ctx.save();
         ctx.textBaseline = "middle";
         ctx.textAlign = "left";
         ctx.font = "italic 800 32px 'Segoe UI', 'Arial', sans-serif";
-        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = isWhiteTheme ? "#09090b" : (hasTiers ? "#ffffff" : secTh.fg);
         ctx.fillText(sec.title, headerLeftX + 2, curY + 18);
 
         ctx.textAlign = "right";
         ctx.font = "italic 800 15px 'Segoe UI', 'Arial', sans-serif";
-        ctx.fillStyle = "#f8fafc";
+        ctx.fillStyle = isWhiteTheme ? "#3f3f46" : "#f4f4f5";
         ctx.fillText("POWER SCORE", colLeftX + colW - 14, curY + 24);
         ctx.restore();
 
@@ -1802,10 +1998,10 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.font = "italic 700 12.5px 'Segoe UI', sans-serif";
-    ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+    ctx.fillStyle = isWhiteTheme ? "rgba(24, 24, 27, 0.88)" : "rgba(255, 255, 255, 0.92)";
     ctx.fillText(truncateText(ctx, metaSub, W - outerPadX * 2), W / 2, fy + 22);
     ctx.font = "600 11.5px Consolas, monospace";
-    ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+    ctx.fillStyle = isWhiteTheme ? "rgba(63, 63, 70, 0.85)" : "rgba(255, 255, 255, 0.78)";
     ctx.fillText(weightLine, W / 2, fy + 42);
     ctx.restore();
   }
@@ -1837,7 +2033,8 @@
     const ev = opts.evaluation;
     const isPre = opts.mode === "preseason";
     const seriesId = String(opts.seriesId || ev.series_id || "imsa").toLowerCase();
-    const seriesName = String(opts.seriesName || (seriesId === "wec" ? "WEC" : seriesId === "gtwc" ? "GT WORLD CHALLENGE" : "IMSA")).toUpperCase();
+    const defaultSeriesName = String(opts.seriesName || (seriesId === "wec" ? "WEC" : seriesId === "gtwc" ? "GT WORLD CHALLENGE" : "IMSA")).trim().toUpperCase();
+    const seriesName = String(opts.customHeader || "").trim().toUpperCase() || defaultSeriesName;
     const seriesClass = String(opts.seriesClass || ev.series_class || "GT3").toUpperCase();
     const tiers = resolveTiers(ev, opts, seriesClass);
     const hasTiers = tiers.length >= 2;
@@ -1888,25 +2085,40 @@
     ctx.scale(DPR, DPR);
 
     const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-    bgGrad.addColorStop(0, "#090e1a");
-    bgGrad.addColorStop(0.5, "#0b1120");
-    bgGrad.addColorStop(1, "#080c15");
+    bgGrad.addColorStop(0, "#09090b");
+    bgGrad.addColorStop(0.5, "#111114");
+    bgGrad.addColorStop(1, "#09090b");
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
     const barGrad = ctx.createLinearGradient(0, 0, W, 0);
-    barGrad.addColorStop(0, "#ef4444");
-    barGrad.addColorStop(0.5, "#3b82f6");
-    barGrad.addColorStop(1, "#10b981");
+    if (seriesId === "gtwc") {
+      barGrad.addColorStop(0, "#eab308");
+      barGrad.addColorStop(0.5, "#cbd5e1");
+      barGrad.addColorStop(1, "#cd7f32");
+    } else if (seriesId === "wec") {
+      barGrad.addColorStop(0, "#ef4444");
+      barGrad.addColorStop(0.5, "#f97316");
+      barGrad.addColorStop(1, "#10b981");
+    } else if (seriesClass === "GTP") {
+      barGrad.addColorStop(0, "#ffffff");
+      barGrad.addColorStop(1, "#d4d4d8");
+    } else if (seriesClass === "LMP2") {
+      barGrad.addColorStop(0, "#1d4ed8");
+      barGrad.addColorStop(1, "#60a5fa");
+    } else {
+      barGrad.addColorStop(0, "#ef4444");
+      barGrad.addColorStop(1, "#10b981");
+    }
     ctx.fillStyle = barGrad;
     ctx.fillRect(0, 0, W, 5);
 
-    const clsTheme = classTheme(seriesClass, tiers);
+    const clsTheme = classTheme(seriesClass, tiers, seriesId);
     roundRectPath(ctx, padX, 34, 52, 34, 6);
     ctx.fillStyle = clsTheme.accent;
     ctx.fill();
     ctx.font = "800 13px Consolas, monospace";
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = clsTheme.badgeFg || "#ffffff";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(seriesClass, padX + 26, 51.5);
@@ -1941,7 +2153,7 @@
     ctx.fillStyle = "#647692";
     ctx.fillText(`${opts.seasonName || "League"}  ·  ${weightLine}`, padX + 66, 110);
 
-    ctx.strokeStyle = "#1f2c44";
+    ctx.strokeStyle = "#27272a";
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(padX, headerH - 12);
@@ -1951,16 +2163,16 @@
     if (!drivers.length) {
       ctx.textAlign = "center";
       ctx.font = "600 16px 'Segoe UI', system-ui, sans-serif";
-      ctx.fillStyle = "#647692";
+      ctx.fillStyle = "#71717a";
       ctx.fillText("No drivers available for this selection.", W / 2, headerH + 60);
     } else if (layout === "split" && hasTiers) {
-      renderDarkSplitBody(ctx, { tierGroups, tiers, unassignedDrivers, isPre, showSub, W, padX, startY: headerH + 4, rowH, rowGap });
+      renderDarkSplitBody(ctx, { tierGroups, tiers, seriesId, unassignedDrivers, isPre, showSub, W, padX, startY: headerH + 4, rowH, rowGap });
     } else {
-      renderDarkLadderBody(ctx, { drivers, tiers, isPre, isGt3: hasTiers, seriesClass, showSub, W, padX, startY: headerH + 2, rowH, rowGap });
+      renderDarkLadderBody(ctx, { drivers, tiers, seriesId, isPre, isGt3: hasTiers, seriesClass, showSub, W, padX, startY: headerH + 2, rowH, rowGap });
     }
 
     const fy = H - footerH;
-    ctx.strokeStyle = "#1b263b";
+    ctx.strokeStyle = "#27272a";
     ctx.beginPath();
     ctx.moveTo(padX, fy + 6);
     ctx.lineTo(W - padX, fy + 6);
@@ -1968,7 +2180,7 @@
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.font = "600 11.5px 'Segoe UI', system-ui, sans-serif";
-    ctx.fillStyle = "#647692";
+    ctx.fillStyle = "#71717a";
     ctx.fillText(`GridBalance · ${seriesName}`, padX, fy + 29);
     ctx.textAlign = "right";
     ctx.fillText(`Pure On-Track Power Ranking · ${new Date().toISOString().slice(0, 10)}`, W - padX, fy + 29);
@@ -1976,9 +2188,9 @@
 
   function drawRankBadge(ctx, x, y, rank) {
     const size = 32;
-    let bg = "#1a253b";
-    let border = "#2c3d5e";
-    let fg = "#cbd5e1";
+    let bg = "#1f1f24";
+    let border = "#3f3f46";
+    let fg = "#d4d4d8";
     if (rank === 1) { bg = "rgba(245, 158, 11, 0.22)"; border = "#f59e0b"; fg = "#fde68a"; }
     else if (rank === 2) { bg = "rgba(203, 213, 225, 0.18)"; border = "#94a3b8"; fg = "#f1f5f9"; }
     else if (rank === 3) { bg = "rgba(217, 119, 6, 0.2)"; border = "#d97706"; fg = "#fed7aa"; }
@@ -1996,11 +2208,11 @@
   }
 
   function renderDarkLadderBody(ctx, p) {
-    const { drivers, tiers, isPre, isGt3, seriesClass, showSub, W, padX, startY, rowH, rowGap } = p;
+    const { drivers, tiers, seriesId, isPre, isGt3, seriesClass, showSub, W, padX, startY, rowH, rowGap } = p;
     const contentW = W - padX * 2;
     ctx.textBaseline = "middle";
     ctx.font = "700 10.5px 'Segoe UI', system-ui, sans-serif";
-    ctx.fillStyle = "#647692";
+    ctx.fillStyle = "#71717a";
     ctx.textAlign = "left";
     ctx.fillText("RANK", padX + 12, startY + 12);
     ctx.fillText("DRIVER / CAR", padX + 64, startY + 12);
@@ -2013,11 +2225,11 @@
     let y = startY + 28;
     for (let i = 0; i < drivers.length; i++) {
       const d = drivers[i];
-      const theme = classTheme(isGt3 ? d.current_class : seriesClass, tiers);
+      const theme = classTheme(isGt3 ? d.current_class : seriesClass, tiers, seriesId);
       roundRectPath(ctx, padX, y, contentW, rowH, 8);
-      ctx.fillStyle = i % 2 === 0 ? "#121b2c" : "#0f1726";
+      ctx.fillStyle = i % 2 === 0 ? "#161619" : "#121215";
       ctx.fill();
-      ctx.strokeStyle = "#1e2a40";
+      ctx.strokeStyle = "#27272a";
       ctx.lineWidth = 1;
       ctx.stroke();
 
@@ -2083,7 +2295,7 @@
       const barW = showSub ? 150 : 300;
       const barX = W - padX - 205 - barW;
       roundRectPath(ctx, barX, y + rowH / 2 - 4, barW, 8, 4);
-      ctx.fillStyle = "#1b273e";
+      ctx.fillStyle = "#27272a";
       ctx.fill();
       const fillPct = 0.10 + 0.90 * ((clamp(d.power_score, SCORE_FLOOR, 100) - SCORE_FLOOR) / (100 - SCORE_FLOOR));
       roundRectPath(ctx, barX, y + rowH / 2 - 4, Math.max(4, fillPct * barW), 8, 4);
@@ -2109,7 +2321,7 @@
   }
 
   function renderDarkSplitBody(ctx, p) {
-    const { tierGroups, tiers, unassignedDrivers, isPre, showSub, W, padX, startY, rowH, rowGap } = p;
+    const { tierGroups, tiers, seriesId, unassignedDrivers, isPre, showSub, W, padX, startY, rowH, rowGap } = p;
     const colCount = Math.max(tierGroups.length, 1);
     const colGap = colCount === 3 ? 16 : 20;
     const colW = (W - padX * 2 - colGap * (colCount - 1)) / colCount;
@@ -2117,7 +2329,7 @@
       title: tg.name.toUpperCase(),
       list: tg.list,
       x: padX + i * (colW + colGap),
-      theme: classTheme(tg.name, tiers),
+      theme: classTheme(tg.name, tiers, seriesId),
     }));
     for (const col of cols) {
       roundRectPath(ctx, col.x, startY, colW, 38, 8);
@@ -2136,9 +2348,9 @@
       let y = startY + 48;
       col.list.forEach((d, idx) => {
         roundRectPath(ctx, col.x, y, colW, rowH, 8);
-        ctx.fillStyle = idx % 2 === 0 ? "#121b2c" : "#0f1726";
+        ctx.fillStyle = idx % 2 === 0 ? "#161619" : "#121215";
         ctx.fill();
-        ctx.strokeStyle = "#1e2a40";
+        ctx.strokeStyle = "#27272a";
         ctx.stroke();
         ctx.fillStyle = col.theme.accent;
         roundRectPath(ctx, col.x, y + 6, 4, rowH - 12, 2);
@@ -2181,9 +2393,10 @@
     if (unassignedDrivers.length) {
       const maxColRows = Math.max(...tierGroups.map((g) => g.list.length), 1);
       const uy = startY + 52 + maxColRows * (rowH + rowGap) + 6;
+      const uTh = classTheme("UNASSIGNED", tiers, seriesId);
       ctx.textAlign = "left";
       ctx.font = "800 12px Consolas, monospace";
-      ctx.fillStyle = "#94a3b8";
+      ctx.fillStyle = uTh.fg;
       ctx.fillText(`UNASSIGNED (${unassignedDrivers.length})`, padX + 4, uy + 14);
     }
   }
@@ -2277,19 +2490,68 @@
     }
 
     function webTierColor(tierName, tiers = null) {
+      const sid = getWebSeriesId();
       const r = webTierRole(tierName, tiers);
+      if (sid === "gtwc") {
+        if (r === "top") return "#eab308";
+        if (r === "mid") return "#cbd5e1";
+        if (r === "bottom") return "#cd7f32";
+        return "#ef4444";
+      }
+      if (sid === "wec") {
+        if (r === "top") return "#f97316";
+        if (r === "bottom") return "#10b981";
+        return "#71717a";
+      }
       if (r === "top") return "#ef4444";
       if (r === "mid") return "#3b82f6";
       if (r === "bottom") return "#10b981";
-      return "#64748b";
+      return "#71717a";
     }
 
     function webTierTextColor(tierName, tiers = null) {
+      const sid = getWebSeriesId();
       const r = webTierRole(tierName, tiers);
+      if (sid === "gtwc") {
+        if (r === "top") return "#fde047";
+        if (r === "mid") return "#f1f5f9";
+        if (r === "bottom") return "#f0b37e";
+        return "#fca5a5";
+      }
+      if (sid === "wec") {
+        if (r === "top") return "#fdba74";
+        if (r === "bottom") return "#6ee7b7";
+        return "#a1a1aa";
+      }
       if (r === "top") return "#f87171";
       if (r === "mid") return "#60a5fa";
       if (r === "bottom") return "#34d399";
-      return "#94a3b8";
+      return "#a1a1aa";
+    }
+
+    function webTierZoneBg(tierName, tiers = null) {
+      const sid = getWebSeriesId();
+      const r = webTierRole(tierName, tiers);
+      if (sid === "gtwc") {
+        if (r === "top") return "rgba(234, 179, 8, 0.09)";
+        if (r === "mid") return "rgba(203, 213, 225, 0.08)";
+        if (r === "bottom") return "rgba(205, 127, 50, 0.10)";
+        return "rgba(239, 68, 68, 0.12)";
+      }
+      if (sid === "wec") {
+        if (r === "top") return "rgba(249, 115, 22, 0.10)";
+        return "rgba(16, 185, 129, 0.08)";
+      }
+      if (r === "top") return "rgba(239, 68, 68, 0.08)";
+      if (r === "mid") return "rgba(59, 130, 246, 0.08)";
+      return "rgba(16, 185, 129, 0.07)";
+    }
+
+    function webTierNodeFg(tierName, tiers = null) {
+      const sid = getWebSeriesId();
+      if (sid === "gtwc") return "#18181b";
+      if (sid === "imsa" && viewerState.activeClass === "GTP") return "#09090b";
+      return "#ffffff";
     }
 
     function webTierBadgeClass(tierName, tiers = null) {
@@ -2327,9 +2589,17 @@
     }
 
     function webClassAccent() {
-      if (viewerState.activeClass === "LMP2") return "#3b82f6";
-      if (viewerState.activeClass === "GTP") return "#f97316";
-      return "#10b981";
+      const sid = getWebSeriesId();
+      if (sid === "imsa") {
+        if (viewerState.activeClass === "LMP2") return "#3b82f6";
+        if (viewerState.activeClass === "GTP") return "#f8fafc";
+        return "#10b981";
+      }
+      if (sid === "wec") {
+        if (viewerState.activeClass === "GTP") return "#ef4444";
+        return "#f97316";
+      }
+      return "#eab308";
     }
 
     const $ = (id) => document.getElementById(id);
@@ -2650,7 +2920,9 @@
       const sum = ev.summary;
       const ew = ev.effective_weights || {};
 
-      // Brand emblem & document title
+      // Brand emblem, series body class & document title
+      document.body.classList.remove("series-imsa", "series-wec", "series-gtwc");
+      document.body.classList.add(`series-${sid}`);
       const emb = $("viewerBrandEmblem");
       if (emb) {
         emb.textContent = (SERIES_DEFAULTS[sid] && SERIES_DEFAULTS[sid].emblem) || "GB";
@@ -2898,21 +3170,22 @@
         const val = xMin + (xSpan * i) / 6;
         const gx = xOf(val);
         gridHtml += `
-          <line x1="${gx.toFixed(1)}" y1="${mt}" x2="${gx.toFixed(1)}" y2="${mt + plotH}" stroke="#1f2b40" stroke-dasharray="3 3" />
-          <text x="${gx.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="#647692" font-size="11" font-family="Consolas, monospace">${val.toFixed(0)}</text>`;
+          <line x1="${gx.toFixed(1)}" y1="${mt}" x2="${gx.toFixed(1)}" y2="${mt + plotH}" stroke="#27272a" stroke-dasharray="3 3" />
+          <text x="${gx.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="#71717a" font-size="11" font-family="Consolas, monospace">${val.toFixed(0)}</text>`;
       }
 
       const accent = webClassAccent();
 
       const nodesHtml = placed.map(({ d, x, y }) => {
         const fill = gt3 ? webTierColor(d.assigned_class, tiers) : accent;
-        const stroke = gt3 && d.on_bubble ? "#fbbf24" : gt3 && d.is_locked ? "#a5b4fc" : "#0b0f17";
+        const txtFg = webTierNodeFg(d.assigned_class, tiers);
+        const stroke = gt3 && d.on_bubble ? "#fbbf24" : gt3 && d.is_locked ? "#a5b4fc" : "#09090b";
         const sw = gt3 && (d.on_bubble || d.is_locked) ? 2.4 : 1.5;
         const initials = d.driver_name.split(/\s+/).map((w) => w[0] || "").join("").slice(0, 2).toUpperCase();
         return `
           <g class="drv-node" data-key="${escapeHtml(d.driver_key)}" style="cursor:pointer;">
             <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />
-            ${radius >= 7 ? `<text x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="700" pointer-events="none">${escapeHtml(initials)}</text>` : ""}
+            ${radius >= 7 ? `<text x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="middle" fill="${txtFg}" font-size="7.5" font-weight="800" pointer-events="none">${escapeHtml(initials)}</text>` : ""}
           </g>`;
       }).join("");
 
@@ -2923,46 +3196,51 @@
         const botTier = tiers[2].toUpperCase();
         const midCenterX = (cutLowX + cutX) / 2;
         zonesHtml = `
-          <rect x="${ml}" y="${mt}" width="${Math.max(0, cutLowX - ml).toFixed(1)}" height="${plotH}" fill="rgba(16, 185, 129, 0.07)" />
-          <rect x="${cutLowX.toFixed(1)}" y="${mt}" width="${Math.max(0, cutX - cutLowX).toFixed(1)}" height="${plotH}" fill="rgba(59, 130, 246, 0.08)" />
-          <rect x="${cutX.toFixed(1)}" y="${mt}" width="${Math.max(0, ml + plotW - cutX).toFixed(1)}" height="${plotH}" fill="rgba(239, 68, 68, 0.08)" />
-          ${bubble > 0 ? `<rect x="${bLowLeftX.toFixed(1)}" y="${mt}" width="${Math.max(0, bLowRightX - bLowLeftX).toFixed(1)}" height="${plotH}" fill="rgba(56, 189, 248, 0.12)" />` : ""}
+          <rect x="${ml}" y="${mt}" width="${Math.max(0, cutLowX - ml).toFixed(1)}" height="${plotH}" fill="${webTierZoneBg(tiers[2], tiers)}" />
+          <rect x="${cutLowX.toFixed(1)}" y="${mt}" width="${Math.max(0, cutX - cutLowX).toFixed(1)}" height="${plotH}" fill="${webTierZoneBg(tiers[1], tiers)}" />
+          <rect x="${cutX.toFixed(1)}" y="${mt}" width="${Math.max(0, ml + plotW - cutX).toFixed(1)}" height="${plotH}" fill="${webTierZoneBg(tiers[0], tiers)}" />
+          ${bubble > 0 ? `<rect x="${bLowLeftX.toFixed(1)}" y="${mt}" width="${Math.max(0, bLowRightX - bLowLeftX).toFixed(1)}" height="${plotH}" fill="rgba(245, 158, 11, 0.12)" />` : ""}
           ${bubble > 0 ? `<rect x="${bLeftX.toFixed(1)}" y="${mt}" width="${Math.max(0, bRightX - bLeftX).toFixed(1)}" height="${plotH}" fill="rgba(245, 158, 11, 0.13)" />` : ""}
-          <text x="${ml + 8}" y="${mt + 15}" fill="#34d399" font-size="10.5" font-weight="700" opacity="0.85">◀ ${escapeHtml(isPre ? `PROJ ${botTier}` : botTier)}</text>
-          <text x="${midCenterX.toFixed(1)}" y="${mt + 15}" text-anchor="middle" fill="#60a5fa" font-size="10.5" font-weight="700" opacity="0.88">${escapeHtml(midTier)}</text>
-          <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="#f87171" font-size="10.5" font-weight="700" opacity="0.85">${escapeHtml(isPre ? `PROJ ${topTier}` : topTier)} ▶</text>`;
+          <text x="${ml + 8}" y="${mt + 15}" fill="${webTierTextColor(tiers[2], tiers)}" font-size="10.5" font-weight="700" opacity="0.9">◀ ${escapeHtml(isPre ? `PROJ ${botTier}` : botTier)}</text>
+          <text x="${midCenterX.toFixed(1)}" y="${mt + 15}" text-anchor="middle" fill="${webTierTextColor(tiers[1], tiers)}" font-size="10.5" font-weight="700" opacity="0.95">${escapeHtml(midTier)}</text>
+          <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="${webTierTextColor(tiers[0], tiers)}" font-size="10.5" font-weight="700" opacity="0.9">${escapeHtml(isPre ? `PROJ ${topTier}` : topTier)} ▶</text>`;
       } else if (gt3) {
         const topTier = tiers[0].toUpperCase();
         const botTier = tiers[1].toUpperCase();
         zonesHtml = `
-          <rect x="${ml}" y="${mt}" width="${Math.max(0, cutX - ml).toFixed(1)}" height="${plotH}" fill="rgba(16, 185, 129, 0.07)" />
-          <rect x="${cutX.toFixed(1)}" y="${mt}" width="${Math.max(0, ml + plotW - cutX).toFixed(1)}" height="${plotH}" fill="rgba(239, 68, 68, 0.08)" />
+          <rect x="${ml}" y="${mt}" width="${Math.max(0, cutX - ml).toFixed(1)}" height="${plotH}" fill="${webTierZoneBg(tiers[1], tiers)}" />
+          <rect x="${cutX.toFixed(1)}" y="${mt}" width="${Math.max(0, ml + plotW - cutX).toFixed(1)}" height="${plotH}" fill="${webTierZoneBg(tiers[0], tiers)}" />
           ${bubble > 0 ? `<rect x="${bLeftX.toFixed(1)}" y="${mt}" width="${Math.max(0, bRightX - bLeftX).toFixed(1)}" height="${plotH}" fill="rgba(245, 158, 11, 0.13)" />` : ""}
-          <text x="${ml + 8}" y="${mt + 15}" fill="#34d399" font-size="10.5" font-weight="700" opacity="0.85">◀ ${escapeHtml(isPre ? `PROJECTED ${botTier}` : botTier)}</text>
-          <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="#f87171" font-size="10.5" font-weight="700" opacity="0.85">${escapeHtml(isPre ? `PROJECTED ${topTier}` : topTier)} ▶</text>`;
+          <text x="${ml + 8}" y="${mt + 15}" fill="${webTierTextColor(tiers[1], tiers)}" font-size="10.5" font-weight="700" opacity="0.9">◀ ${escapeHtml(isPre ? `PROJECTED ${botTier}` : botTier)}</text>
+          <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="${webTierTextColor(tiers[0], tiers)}" font-size="10.5" font-weight="700" opacity="0.9">${escapeHtml(isPre ? `PROJECTED ${topTier}` : topTier)} ▶</text>`;
       } else {
+        const rackBg = getWebSeriesId() === "imsa" && viewerState.activeClass === "GTP"
+          ? "rgba(255, 255, 255, 0.05)"
+          : getWebSeriesId() === "wec" && viewerState.activeClass === "GTP"
+            ? "rgba(239, 68, 68, 0.06)"
+            : "rgba(59, 130, 246, 0.06)";
         zonesHtml = `
-          <rect x="${ml}" y="${mt}" width="${plotW}" height="${plotH}" fill="rgba(59,130,246,0.04)" />
+          <rect x="${ml}" y="${mt}" width="${plotW}" height="${plotH}" fill="${rackBg}" />
           <text x="${ml + plotW - 8}" y="${mt + 15}" text-anchor="end" fill="${accent}" font-size="10.5" font-weight="700">${escapeHtml(viewerState.activeClass)} RACK &amp; STACK ▶</text>`;
       }
 
       const cutLinesHtml = gt3
         ? `
           ${is3 ? `
-            <line x1="${cutLowX.toFixed(1)}" y1="${mt - 4}" x2="${cutLowX.toFixed(1)}" y2="${mt + plotH}" stroke="#38bdf8" stroke-width="2.4" />
-            <rect x="${(cutLowX - 30).toFixed(1)}" y="4" width="60" height="20" rx="5" fill="#38bdf8" />
-            <text x="${cutLowX.toFixed(1)}" y="17.5" text-anchor="middle" fill="#0b0f17" font-size="11" font-weight="800" font-family="Consolas, monospace">${cutoffLower.toFixed(1)}</text>` : ""}
+            <line x1="${cutLowX.toFixed(1)}" y1="${mt - 4}" x2="${cutLowX.toFixed(1)}" y2="${mt + plotH}" stroke="#e2e8f0" stroke-width="2.4" />
+            <rect x="${(cutLowX - 30).toFixed(1)}" y="4" width="60" height="20" rx="5" fill="#e2e8f0" />
+            <text x="${cutLowX.toFixed(1)}" y="17.5" text-anchor="middle" fill="#09090b" font-size="11" font-weight="800" font-family="Consolas, monospace">${cutoffLower.toFixed(1)}</text>` : ""}
           <line x1="${cutX.toFixed(1)}" y1="${mt - 4}" x2="${cutX.toFixed(1)}" y2="${mt + plotH}" stroke="#f59e0b" stroke-width="2.5" />
           <rect x="${(cutX - 30).toFixed(1)}" y="4" width="60" height="20" rx="5" fill="#f59e0b" />
-          <text x="${cutX.toFixed(1)}" y="17.5" text-anchor="middle" fill="#0b0f17" font-size="11" font-weight="800" font-family="Consolas, monospace">${cutoff.toFixed(1)}</text>`
+          <text x="${cutX.toFixed(1)}" y="17.5" text-anchor="middle" fill="#09090b" font-size="11" font-weight="800" font-family="Consolas, monospace">${cutoff.toFixed(1)}</text>`
         : "";
 
       svg.innerHTML = `
         ${zonesHtml}
         ${gridHtml}
-        <line x1="${ml}" y1="${mt + plotH}" x2="${ml + plotW}" y2="${mt + plotH}" stroke="#324461" />
-        <line x1="${meanX.toFixed(1)}" y1="${mt}" x2="${meanX.toFixed(1)}" y2="${mt + plotH}" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.65" />
-        <text x="${meanX.toFixed(1)}" y="${mt - 14}" text-anchor="middle" fill="#94a3b8" font-size="9.5">Mean ${gp.mean.toFixed(1)}</text>
+        <line x1="${ml}" y1="${mt + plotH}" x2="${ml + plotW}" y2="${mt + plotH}" stroke="#3f3f46" />
+        <line x1="${meanX.toFixed(1)}" y1="${mt}" x2="${meanX.toFixed(1)}" y2="${mt + plotH}" stroke="#a1a1aa" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.65" />
+        <text x="${meanX.toFixed(1)}" y="${mt - 14}" text-anchor="middle" fill="#a1a1aa" font-size="9.5">Mean ${gp.mean.toFixed(1)}</text>
         ${nodesHtml}
         ${cutLinesHtml}
       `;
@@ -3044,7 +3322,7 @@
         const v = yMin + (ySpan * i) / 4;
         const gy = yOf(v);
         grid += `
-          <line x1="${ml}" y1="${gy.toFixed(1)}" x2="${ml + plotW}" y2="${gy.toFixed(1)}" stroke="#1f2b40" stroke-dasharray="3 3" />
+          <line x1="${ml}" y1="${gy.toFixed(1)}" x2="${ml + plotW}" y2="${gy.toFixed(1)}" stroke="#27272a" stroke-dasharray="3 3" />
           <text x="${ml - 6}" y="${(gy + 3.5).toFixed(1)}" text-anchor="end" fill="#647692" font-size="10" font-family="Consolas, monospace">${v.toFixed(0)}</text>`;
       }
 
@@ -3056,11 +3334,11 @@
       const dots = hist.map((h, i) => `
         <circle cx="${xOf(i).toFixed(1)}" cy="${yOf(h.mean).toFixed(1)}" r="${gt3 ? 3 : 4.5}" fill="${gt3 ? "#94a3b8" : accent}" />
         ${gt3 ? `
-          <circle cx="${xOf(i).toFixed(1)}" cy="${yOf(h.cutoff).toFixed(1)}" r="4.5" fill="#f59e0b" stroke="#0b0f17" stroke-width="1.5" />
+          <circle cx="${xOf(i).toFixed(1)}" cy="${yOf(h.cutoff).toFixed(1)}" r="4.5" fill="#f59e0b" stroke="#09090b" stroke-width="1.5" />
           <text x="${xOf(i).toFixed(1)}" y="${(yOf(h.cutoff) - 9).toFixed(1)}" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="700" font-family="Consolas, monospace">${h.cutoff.toFixed(1)}</text>`
           : `<text x="${xOf(i).toFixed(1)}" y="${(yOf(h.mean) - 9).toFixed(1)}" text-anchor="middle" fill="#f8fafc" font-size="10" font-weight="700" font-family="Consolas, monospace">${h.mean.toFixed(1)}</text>`}
         ${is3 && h.cutoff_lower !== null && h.cutoff_lower !== undefined ? `
-          <circle cx="${xOf(i).toFixed(1)}" cy="${yOf(h.cutoff_lower).toFixed(1)}" r="4" fill="#38bdf8" stroke="#0b0f17" stroke-width="1.5" />
+          <circle cx="${xOf(i).toFixed(1)}" cy="${yOf(h.cutoff_lower).toFixed(1)}" r="4" fill="#38bdf8" stroke="#09090b" stroke-width="1.5" />
           <text x="${xOf(i).toFixed(1)}" y="${(yOf(h.cutoff_lower) + 14).toFixed(1)}" text-anchor="middle" fill="#7dd3fc" font-size="9.5" font-weight="700" font-family="Consolas, monospace">${h.cutoff_lower.toFixed(1)}</text>` : ""}
         <text x="${xOf(i).toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="#93a4be" font-size="10.5">${prefix}${h.round_number}</text>`).join("");
 
@@ -3487,7 +3765,7 @@
         const dotColor = gt3
           ? webTierColor(p.roster_cls || p.suggested_cls, tiers)
           : webClassAccent();
-        out += `<circle cx="${cx}" cy="${cy}" r="5.5" fill="${dotColor}" stroke="#0b0f17" stroke-width="1.8" />`;
+        out += `<circle cx="${cx}" cy="${cy}" r="5.5" fill="${dotColor}" stroke="#09090b" stroke-width="1.8" />`;
         out += `<text x="${cx}" y="${cy - 10}" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700" font-family="monospace">${p.score.toFixed(1)}</text>`;
         out += `<text x="${cx}" y="${H - 9}" text-anchor="middle" fill="#94a3b8" font-size="10.5">${escapeHtml(p.season_name)}</text>`;
       });
@@ -3628,7 +3906,7 @@
           out += `<polyline fill="none" stroke="${color}" stroke-width="2.6" points="${coords.map((c) => `${c.x},${c.y}`).join(" ")}" />`;
         }
         coords.forEach((c) => {
-          out += `<circle class="hist-dot" data-key="${escapeHtml(rec.driver_key)}" data-season="${escapeHtml(c.sname)}" cx="${c.x}" cy="${c.y}" r="5.5" fill="${color}" stroke="#0b0f17" stroke-width="1.8" style="cursor:pointer;" />`;
+          out += `<circle class="hist-dot" data-key="${escapeHtml(rec.driver_key)}" data-season="${escapeHtml(c.sname)}" cx="${c.x}" cy="${c.y}" r="5.5" fill="${color}" stroke="#09090b" stroke-width="1.8" style="cursor:pointer;" />`;
         });
       });
 
@@ -3736,11 +4014,11 @@
         out += `<circle cx="${cx}" cy="${meanY}" r="4" fill="${gt3 ? "#94a3b8" : webClassAccent()}" />`;
         if (gt3) {
           const cutY = yPos(s.evaluation.goalpost.cutoff);
-          out += `<circle cx="${cx}" cy="${cutY}" r="5" fill="#f59e0b" stroke="#0b0f17" stroke-width="1.5" />`;
+          out += `<circle cx="${cx}" cy="${cutY}" r="5" fill="#f59e0b" stroke="#09090b" stroke-width="1.5" />`;
           out += `<text x="${cx}" y="${cutY - 9}" text-anchor="middle" fill="#fcd34d" font-size="10.5" font-weight="700" font-family="monospace">${s.evaluation.goalpost.cutoff.toFixed(1)}</text>`;
           if (hasLower && s.evaluation.goalpost.cutoff_lower !== null && s.evaluation.goalpost.cutoff_lower !== undefined) {
             const cutLowY = yPos(s.evaluation.goalpost.cutoff_lower);
-            out += `<circle cx="${cx}" cy="${cutLowY}" r="4.5" fill="#38bdf8" stroke="#0b0f17" stroke-width="1.5" />`;
+            out += `<circle cx="${cx}" cy="${cutLowY}" r="4.5" fill="#38bdf8" stroke="#09090b" stroke-width="1.5" />`;
             out += `<text x="${cx}" y="${cutLowY + 14}" text-anchor="middle" fill="#7dd3fc" font-size="10" font-weight="700" font-family="monospace">${s.evaluation.goalpost.cutoff_lower.toFixed(1)}</text>`;
           }
         } else {
@@ -3897,6 +4175,10 @@
       if (splitOpt && tiers.length >= 2) {
         splitOpt.textContent = `Split by Current Class (${tiers.join(" / ")})`;
       }
+      if ($("webPrSeriesHeaderInput")) {
+        $("webPrSeriesHeaderInput").value = "";
+        $("webPrSeriesHeaderInput").placeholder = `Auto (${getWebSeriesName()})`;
+      }
       $("webPrTitleInput").value = "";
       $("webPrTitleInput").placeholder = `Auto (e.g. ${getWebSeriesShortName()} ${cls} POWER RANKINGS — FULL SEASON)`;
       $("prModal").classList.remove("hidden");
@@ -3948,6 +4230,7 @@
         colorMode: $("webPrColorSelect").value || "manufacturer",
         layout: tiers.length >= 2 ? $("webPrLayoutSelect").value : "ladder",
         showSubScores: $("webPrShowSub").checked,
+        customHeader: $("webPrSeriesHeaderInput") ? $("webPrSeriesHeaderInput").value.trim() : "",
         customTitle: $("webPrTitleInput").value.trim(),
         isSingleRace: sc !== "all",
         fileSlug,
@@ -4025,6 +4308,9 @@
       $("webPrLayoutSelect").addEventListener("change", renderWebPrPreview);
       $("webPrColorSelect").addEventListener("change", renderWebPrPreview);
       $("webPrShowSub").addEventListener("change", renderWebPrPreview);
+      if ($("webPrSeriesHeaderInput")) {
+        $("webPrSeriesHeaderInput").addEventListener("input", renderWebPrPreview);
+      }
       $("webPrTitleInput").addEventListener("input", renderWebPrPreview);
 
       $("btnWebDownloadPr").addEventListener("click", () => {
